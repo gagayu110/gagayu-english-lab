@@ -1,0 +1,128 @@
+# Gagayu English Lab
+
+**Make English Make Sense.**<br>
+*Less UI. More English.*
+
+[中文](#中文) · [Discussions](https://github.com/gagayu110/gagayu-english-lab/discussions) · [Report an issue](https://github.com/gagayu110/gagayu-english-lab/issues/new/choose) · [Try it locally](#try-it-locally) · [Contribute](CONTRIBUTING.md) · [Philosophy](PHILOSOPHY.md) · [Roadmap](ROADMAP.md)
+
+A small English lab for people who learned another language first. Explore a word, hear it in context, change the tense and come back to it when you want. The interface pairs Chinese guidance with English examples. No account or daily streak required.
+
+**Version 0.0.3 · Open-source edition · Founded by Gagayu**
+
+Explore 7,298 words from Word Atlas, including 785 A1 entries. This edition builds entirely from a pinned dataset. The older mixed dictionary, its ranking and its word splits are excluded.
+
+## A two-minute experiment
+
+1. In **探索 · Explore**, search for *drink*. Read one example and select the word to hear it.
+2. Open **动词变化 · 16 种时态**. Choose *She* and *coffee*. Compare *She drinks coffee every day.* with *She is drinking coffee right now.* What changed about the time you pictured?
+3. Go back to Explore and look up *borrow*. Expand **易混词辨析** and select *lend*. Imagine the same pen passing between two people. Who is speaking in each sentence?
+4. Star a word that still feels unfamiliar. You can find it under **复习 · Review** whenever you want.
+
+The 16 cells combine four time perspectives with four aspects. They are a practice grid. Some generated combinations need more context to sound natural. The AI-generated Word Atlas material has not been individually proofread.
+
+## Try it locally
+
+From the repository root, use Python 3.10 or later. The build uses the standard library and the included, checksum-verified dataset.
+
+```sh
+python3 build.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web
+```
+
+Open [the local lab](http://127.0.0.1:8000/). For a single-file copy, open `dist/Gagayu-English-Lab-0.0.3.html` directly. Use the local server for predictable storage across reloads.
+
+**Your learning data.** The browser stores progress in localStorage and optional word packs in IndexedDB. Before moving devices or switching editions, export a backup from **我的 · Me**. Progress imports skip words absent from the current dictionary. Keep the original export. Never attach it to an issue.
+
+**Audio.** Speech uses your system or browser by default. Some voices may use network services. Enabling Word Atlas recordings requests the selected audio ID from `0xlei.tech`. No recorded audio is bundled.
+
+## Develop and test
+
+For the browser suite, add Node.js 20+ and npm. The first install needs internet access.
+
+```sh
+npm ci --ignore-scripts
+npx --no-install playwright install chromium --only-shell
+npm test
+```
+
+For core checks without browser dependencies, run `python3 build.py` followed by `node --test tests/core.test.cjs`. The static site consists of an HTML page and a content-hashed detail script. Edit `src/` and rebuild. See the [project structure and working agreements](AGENTS.md).
+
+## An Invitation to Build Together
+
+Gagayu English Lab started with a simple question.
+
+**Why does learning English have to be so complicated?**
+
+As an English learner, I often found myself confused by pronunciation, grammar, word meanings, and cultural differences. Many learning tools felt disconnected and unnecessarily complex.
+
+So I decided to build something different.
+
+A place where English is simple, intuitive, connected, and joyful.
+
+This project is not just about learning words or memorizing grammar. It is about understanding language and enjoying the process of discovery.
+
+Whether you are a developer, teacher, native speaker, designer, or fellow English learner, you are welcome here.
+
+Let's make English make sense, together.
+
+**Less UI. More English.**
+
+With curiosity and gratitude,<br>
+Gagayu
+
+---
+
+## 中文
+
+**让英语变得简单易懂。** 少一点界面，多一点英语。
+
+Gagayu English Lab 是嘎嘎鱼为非英语母语学习者发起的英语实验室。你可以从一个词出发，听发音、看搭配、比较时态，再把仍有疑问的词留到下次。无需注册，也不用打卡。
+
+**0.0.3 开源版** 直接从固定版本的词光数据构建，共 7,298 个词条，含 785 个 A1 词。旧混合词库、词频排序、850 词选集和分切数据已从开源范围中移除。
+
+### 从一个问题开始
+
+- **什么时候用 drinks，什么时候用 is drinking？** 在「探索」搜 *drink*，点「动词变化」，选 *She* 和 *coffee*。在总表切换一般现在时与现在进行时，听听 *every day* 和 *right now* 带来的变化。
+- **同一支笔，为什么既能 borrow 又能 lend？** 搜 *borrow*，展开「易混词辨析」，点 *lend*。试着分别站在借入者和借出者的角度说一句话。
+- **下次从哪里接着学？** 点星标收藏，在「复习」里按自己的节奏继续。
+
+时态表用四个时间视角和四种状态组织练习。程序能生成完整的句子，部分搭配仍需要具体语境。词光内容由 AI 生成，尚未逐条人工审校。发现不自然的表达时，一句带场景的纠正就很有帮助。
+
+### 本地运行与隐私
+
+在仓库根目录执行 [上方两条 Python 命令](#try-it-locally)，打开 [本机实验室](http://127.0.0.1:8000/)。也可以直接打开构建生成的单文件 HTML。需要运行测试时，按 [开发与测试](#develop-and-test) 安装浏览器依赖。
+
+进度和收藏保存在当前浏览器，本机扩展词库存入 IndexedDB。更换设备、浏览器或版本前，请先到「我的」导出记录。导入时会跳过当前词库没有的词，请保留原始备份。请勿把真实学习记录上传到公开讨论区。
+
+默认通过浏览器或系统朗读，部分音色可能联网。只有主动开启词光在线发音并播放对应单词时，应用才会向 `0xlei.tech` 请求相应录音。本仓库不分发音频文件。
+
+### 邀请你一起创造
+
+Gagayu English Lab 源于一个简单的问题。
+
+**为什么学习英语一定要那么复杂？**
+
+作为一名英语学习者，我曾经被发音、语法、词义和文化差异所困扰，也发现许多学习工具过于复杂，知识之间相互割裂。
+
+于是，我决定尝试创造一些不一样的东西。
+
+一个简单、直观、知识相互连接、充满学习乐趣的英语实验室。
+
+无论你是开发者、教师、英语母语者、设计师，还是和我一样的英语学习者，都欢迎加入。
+
+让我们一起，让英语变得简单易懂。
+
+带着好奇与感恩，<br>
+嘎嘎鱼
+
+## Community and licenses · 社区与许可
+
+[贡献指南](CONTRIBUTING.md) · [产品理念](PHILOSOPHY.md) · [路线图](ROADMAP.md) · [变更记录](CHANGELOG.md) · [行为准则](CODE_OF_CONDUCT.md) · [安全报告](SECURITY.md)
+
+| Material · 内容 | License · 许可 |
+| --- | --- |
+| Gagayu program code · 自有程序代码 | [MIT](LICENSE) |
+| Original teaching materials by Gagayu · 嘎嘎鱼原创教学内容 | [CC BY 4.0](CONTENT_LICENSE.md) |
+| Word Atlas data and adaptations · 词光数据及其改编 | [CC BY 4.0 with separate credit · 独立署名](THIRD_PARTY_NOTICES.md) |
+
+[Word Atlas contributors](https://github.com/designfuchen/word-atlas/tree/2f241394246f03099dbc74b2a416ffb47ecfffea/data) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We selected fields, formatted IPA, translated topic labels and separated search from detail data. 本版选取词条字段、整理音标格式、翻译话题名称，并将检索索引与详情分开打包。

@@ -1,0 +1,13 @@
+{
+  "name": "gagayu-english-lab",
+  "version": "0.0.3",
+  "private": true,
+  "license": "MIT",
+  "description": "Make English Make Sense.",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "python3 build.py && node --test tests/core.test.cjs && node tests/browser.cjs"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "playwright": "1.66.0" }
+}

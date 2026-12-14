@@ -1,0 +1,41 @@
+# Local builds and developer tooling
+/dist/
+node_modules/
+.cache/
+**/browsers/
+test-results/
+playwright-report/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+*.zip
+*.tar.gz
+*.command
+
+# Local settings, authentication material and operations
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+id_rsa*
+id_ed25519*
+.ssh/
+.netrc
+.npmrc
+*.sqlite*
+*.db
+*.sql
+/private/
+/deploy/
+/backups/
+/work/
+
+# Never commit learner exports or imported packs
+*progress*.json
+*学习记录*
+/imports/
+/exports/
