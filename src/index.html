@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Gagayu English Lab · 探索</title><style>
+
+:root{color-scheme:light;--ink:#203441;--muted:#536b78;--line:rgba(255,255,255,.85);--glass:rgba(255,255,255,.49);--accent:#176b70;--shadow:0 12px 42px rgba(54,90,115,.08);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;color:var(--ink);min-height:100vh;background:radial-gradient(ellipse at 8% 0%,#d6ece9 0,transparent 48%),radial-gradient(ellipse at 92% 15%,#e5e1fb 0,transparent 48%),radial-gradient(ellipse at 70% 100%,#d7edf4 0,transparent 45%),#f3f7fa;background-attachment:fixed}main{max-width:1000px;margin:auto;padding:42px 28px 30px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:16px}.eyebrow{font-size:10px;font-weight:700;letter-spacing:.23em;color:var(--accent);text-transform:uppercase}h1{font-size:clamp(26px,4vw,39px);letter-spacing:-.045em;line-height:1.15;margin:6px 0}h2{font-size:18px;font-weight:650;letter-spacing:-.025em;margin:0}small,.muted{color:var(--muted);font-size:12px}.glass{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-radius:23px;box-shadow:var(--shadow)}.controls{padding:19px 22px}.layout{display:grid;grid-template-columns:1fr 1.25fr .75fr;gap:12px 16px}label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:5px}select,button{font:inherit;color:inherit;border:1px solid rgba(77,113,130,.15);border-radius:11px;background:rgba(255,255,255,.38);padding:9px 12px;cursor:pointer;transition:background .15s,border-color .15s}select{width:100%;min-width:0}button:hover,select:hover{background:rgba(255,255,255,.85);border-color:rgba(23,107,112,.35)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:13px 0}.forms button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:13px 15px;border-color:var(--line);background:rgba(255,255,255,.45);border-radius:16px}.forms button b{font-size:19px;font-weight:650;overflow-wrap:anywhere}.forms .ipa{font-size:13px}.panel{padding:29px 30px 18px;margin:13px 0 22px}.tense{font-size:13px;font-weight:650;color:var(--accent)}.sentence{font-size:clamp(24px,4vw,37px);line-height:1.28;font-weight:650;letter-spacing:-.035em;margin:15px 0 9px;overflow-wrap:anywhere}.ipa{color:var(--muted);font-size:15px;overflow-wrap:anywhere}.panel p{font-size:17px;margin:13px 0}.formula{font-size:13px;color:var(--muted)}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid rgba(78,111,127,.12)}.primary{background:#236e72;color:white;border-color:transparent;padding-inline:19px}.primary:hover{background:#195b60;color:white}.speed{display:flex;align-items:center;gap:7px;margin-left:auto}.speed label{margin:0;white-space:nowrap}.speed select{width:auto;min-width:80px}#status{min-height:1.6em;margin-top:9px;font-size:12px;color:var(--muted)}.tablebox{padding:20px 22px}.sectionhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:580px;font-size:13px}th,td{padding:9px 5px;text-align:left;vertical-align:middle;border-bottom:1px solid rgba(78,111,127,.1)}th{color:var(--muted);font-size:12px;font-weight:600}td:first-child{white-space:nowrap;font-weight:600;color:var(--muted)}td button{width:100%;text-align:left;padding:8px;border-color:transparent;background:transparent;overflow-wrap:anywhere}td button[aria-pressed=true]{border-color:#8dbbb9;background:#d6edebaa}td button small{font-size:11px}tr:last-child td{border:0}details{margin-top:15px;font-size:12px;color:var(--muted)}summary{cursor:pointer}details .voice-row{display:flex;align-items:center;gap:12px;margin:12px 0}details .voice-row label{white-space:nowrap;margin:0}details select{max-width:360px}footer{font-size:11px;color:var(--muted);margin-top:16px}@media(max-width:650px){main{padding:22px 14px}.layout{grid-template-columns:1fr 1fr}.controls,.tablebox{padding:15px}.panel{padding:20px 17px 13px}.forms{grid-template-columns:repeat(2,minmax(0,1fr))}.speed{margin-left:0}.sectionhead{display:block}.sectionhead small{display:block;margin-top:5px}header{align-items:flex-start}.actions button{padding:8px 10px}.sentence{font-size:27px}}@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#e6f0f3;--muted:#adc1c9;--line:#ffffff18;--glass:#ffffff0c;--accent:#a0d9d3;--shadow:0 12px 42px #0002}body{background:radial-gradient(ellipse at 0 0,#213c40,transparent 55%),radial-gradient(ellipse at 100% 0,#302d48,transparent 55%),#14242f}select,button,.forms button{background:#ffffff0a;border-color:#ffffff20}button:hover,select:hover{background:#ffffff1a}.primary{background:#296f72}.primary:hover{background:#347d80}td button[aria-pressed=true]{background:#31666380;border-color:#568d89}option{background:#20343e;color:#e6f0f3}}
+
+.audio-grid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:17px;padding-top:13px;border-top:1px solid rgba(78,111,127,.12)}.audio-grid button{font-size:13px;padding:7px 13px;white-space:nowrap}.audio-grid .primary{padding-inline:14px}.play-slow{color:var(--accent);border-color:rgba(23,107,112,.25)}.audio-grid button:disabled{opacity:.4;cursor:default}.audio-status{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.audio-status:empty{display:none}.audio-settings{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.audio-settings label{margin:0}.audio-settings select{width:auto;min-width:76px}.audio-settings button{font-size:12px;padding:5px 9px}.focus-note{display:none}body[data-focus] main{max-width:660px;padding:20px}body[data-focus] header,body[data-focus] .controls,body[data-focus] .forms,body[data-focus] .tablebox,body[data-focus] footer,body[data-focus] .popout{display:none}body[data-focus=normal] #slow,body[data-focus=normal] #slowSettings,body[data-focus=slow] #play,body[data-focus=slow] #normalSettings{display:none}body[data-focus] .focus-note{display:block}body[data-focus] .panel{margin-top:0}
+[hidden]{display:none!important}.labnav{display:flex;align-items:center;gap:8px;margin-bottom:23px;padding:5px;width:max-content;max-width:100%;border-radius:15px}.labnav button{border:0;background:transparent;padding:8px 15px;font-size:13px}.labnav button[aria-selected=true]{background:var(--glass);color:var(--accent);font-weight:650;box-shadow:0 1px 7px #334a5010}.labnav button:hover{background:var(--glass)}body[data-focus] .labnav{display:none}.vhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 22px}.vcontrols,.vcontext,.vreview,.vsettings,.vempty{padding:17px 22px}.vfilters{display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:10px}.vfilters input[type=search]{font:inherit;color:inherit;background:var(--glass);border:1px solid #7895a440;border-radius:11px;width:100%;min-width:0;padding:9px 12px}.vfilters input:focus{outline:2px solid var(--accent)}.vmeta{display:flex;justify-content:space-between;gap:10px;margin-top:10px;color:var(--muted);font-size:12px}.vresults{display:flex;flex-wrap:wrap;gap:5px;max-height:112px;overflow:auto;margin-top:10px}.vresults button{font-size:12px;padding:4px 8px}.vresults button[aria-current=true]{color:var(--accent);border-color:var(--accent)}.vword{margin:13px 0;padding:16px 24px 21px;overflow:hidden}.vtop{display:flex;align-items:center;justify-content:space-between}.vtop button{font-size:22px;padding:0 8px;border:none;background:none;line-height:1.4}.vtop button[aria-pressed=true]{color:#bd8841}.vcenter{text-align:center}.lens{display:flex;justify-content:center;align-items:flex-start;gap:0;max-width:100%;min-height:114px;width:100%;background:transparent!important;border:0;padding:14px 0 4px;cursor:pointer;overflow:auto}.lenspart{display:flex;flex-direction:column;align-items:center;flex:0 0 auto;max-width:100%;min-width:0;animation:splitIn .24s ease both;transition:color .24s,transform .24s,gap .24s}.lenspart .letters{font-size:clamp(28px,6vw,58px);font-weight:650;letter-spacing:-.045em;line-height:1.14;white-space:nowrap}.lenspart .sound{font-size:clamp(12px,2vw,17px);color:var(--muted);white-space:nowrap;line-height:1.6}.lenspart .meaning{font-size:12px;color:var(--muted);max-width:135px;line-height:1.2;text-align:center}.lens.split{gap:clamp(6px,1.8vw,20px)}.lens.split .letters{font-size:clamp(25px,5.1vw,48px)}.lenspart.weak{color:var(--muted)}.lenspart.stress,.lenspart.c0{color:var(--accent)}.lenspart.c1{color:#476ca3}.lenspart.c2{color:#9e733e}.lenspart.c3{color:#8d65a7}@media(prefers-color-scheme:dark){.lenspart.c1{color:#a8c5f5}.lenspart.c2{color:#edc18a}.lenspart.c3{color:#d0a6ee}}@keyframes splitIn{from{opacity:.5;transform:translateY(3px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.lenspart{animation:none!important;transition:none!important}}#vWhole{min-height:22px;font-size:15px}#vAlt{min-height:18px}#vMeaning{background:none;border:0;font-size:20px;font-weight:500;padding:5px 12px}.vtranslation{min-height:40px}#vHint{min-height:18px}.vdots{display:flex;justify-content:center;gap:6px;margin:7px 0}.vdots button{padding:6px;border:0;background:none}.vdots span{display:block;width:6px;height:6px;background:var(--muted);opacity:.3;border-radius:50%}.vdots button[aria-pressed=true] span{background:var(--accent);opacity:1}.vplay{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:5px 0}.vplay button{font-size:13px;padding:6px 12px}.vplay.left{justify-content:flex-start}.vcontext{margin:13px 0}.vcollrow{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #7895a422;padding:8px 0}.vcollrow button{font-size:14px;padding:4px 9px}.vexample{margin-top:19px}.vex{font-size:clamp(19px,3vw,25px);font-weight:600;line-height:1.35;margin:9px 0}.vexcn{margin:8px 0}.vfamily{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.vfamily button{font-size:13px;padding:5px 9px}#vFamilyWrap{margin-top:16px}#vToTense{margin-top:12px;font-size:13px}.vnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}.vnav button{font-size:13px;padding:7px 11px}.vrating{display:flex;gap:8px}.vrating button{flex:1;font-size:13px;padding:8px}.vsettings{margin-top:14px}.vsettings .vfilters{margin-top:12px}.vsettingrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.vsettingrow label{margin:0}.vsettingrow button{font-size:12px;padding:5px 8px}#vStatus{min-height:0;margin-top:4px}#vStatus:empty{display:none}.lens:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.lens:hover .letters{filter:brightness(1.08)}.vempty{margin-top:13px}@media(max-width:650px){.vcontrols,.vcontext,.vreview,.vsettings{padding:14px}.vfilters{grid-template-columns:1fr 1fr}.vfilters>div:first-child{grid-column:1/-1}.vword{padding:12px 8px 17px}.lens{min-height:95px;justify-content:safe center}.lens.split{gap:8px}.lens.split .letters{font-size:clamp(19px,5.8vw,32px)}.lenspart .meaning{font-size:10px;max-width:83px}.vmeta{font-size:11px}.labnav{margin-bottom:17px}}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* 0.0.3: one calm exploration surface, progressive disclosure. */
+main{max-width:820px;padding-top:28px}.apphead{margin:0 0 16px;align-items:center}.apphead h1{font-size:clamp(23px,4vw,32px);margin:5px 0}.labnav{width:100%;justify-content:space-around;margin-bottom:16px;padding:4px}.labnav button{flex:1;white-space:nowrap;min-width:0;padding:8px 3px}.labnav button small{font-size:11px;margin-left:3px}.explorebar{display:flex;justify-content:space-between;align-items:center;margin:0 1px 8px}.quiet{border:0;background:transparent;color:var(--muted);font-size:13px;padding:5px 9px}.vcontrols{padding:12px 15px}.vcontrols input[type=search]{font:inherit;color:inherit;background:transparent;border:1px solid #7895a440;border-radius:12px;width:100%;padding:11px 13px;outline-offset:2px}.searchfilters{margin-top:8px}.searchfilters .vfilters{grid-template-columns:1fr 1fr;margin-top:9px}.searchfilters .vfilters>div:first-child{grid-column:auto}.vmeta{font-size:11px;margin-top:6px}.vword{padding:16px 22px;margin:12px 0}.vword .lens{min-height:95px;padding:14px 0 3px;flex-wrap:wrap;overflow:visible}.lenspart .letters{white-space:normal;overflow-wrap:anywhere;text-align:center}.lens.split .letters{font-size:clamp(20px,5vw,40px)}.lenspart .sound{white-space:normal;text-align:center;overflow-wrap:anywhere}.vword .vnav{border-top:1px solid #7895a422;padding-top:8px;margin:12px 0 0}.vreview.compact{padding:8px 0 0;border:0;background:transparent;box-shadow:none}.compact .sectionhead{margin:4px 0;display:flex;justify-content:space-between}.compact .sectionhead h2{font-size:12px;color:var(--muted);font-weight:500}.vrating button{font-size:12px;padding:6px}.vrating button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}.vword #vToTense{display:block;margin:10px auto 0;border:0;padding:5px;font-size:12px;color:var(--accent)}.vcontext{padding:16px 20px;margin:12px 0}.vexample{margin-top:0}.vexample h2{font-size:12px;color:var(--muted);font-weight:500}.vexample .vex{font-weight:550;cursor:pointer}.vexample .vex:hover{color:var(--accent)}.compact-audio{margin:0}.compact-audio button{font-size:11px;padding:3px 8px}.inline-details{border-top:1px solid #7895a422;padding-top:10px;margin-top:10px}.inline-details summary{font-size:13px;color:var(--ink);font-weight:550}.definition{font-size:14px;color:var(--muted);margin-top:13px}.insight{margin-top:14px;padding-top:10px;border-top:1px solid #7895a422}.insight h2{font-size:13px;font-weight:600;color:var(--accent)}.insight p{margin:5px 0;font-size:14px}.compareline{padding:9px 0;border-bottom:1px solid #7895a422}.compareline:last-child{border:0}.compareline button{border:0;background:transparent;color:var(--accent);font-weight:650;padding:0 6px 0 0}.compareline p{margin:3px 0;font-size:13px}.compareline .compareExample{font-size:14px;color:var(--ink);font-weight:500}.compareline small{display:block}.pagepanel{padding:24px}.reviewstats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.reviewstats strong{font-size:24px;display:block}.reviewlist{margin-top:15px}.reviewlist button{display:flex;justify-content:space-between;gap:12px;text-align:left;border:0;border-bottom:1px solid #7895a422;background:transparent;border-radius:0;width:100%;padding:9px 3px}.reviewlist button small{text-align:right}.vsettings a,footer a{color:var(--accent)}.onlineVoice{font-weight:400;margin:8px 0}.vsettings>summary{font-size:14px;color:var(--ink);font-weight:600}.vsettings p{margin:8px 0}.vsettings .vfilters{grid-template-columns:1.4fr 1fr 1fr}.vsettings .vfilters>div:first-child{grid-column:auto}#vWhole:empty,#vAlt:empty{min-height:0;display:none}#vStage{font-size:11px}#vHint{font-size:11px}body[data-focus] .apphead{display:none}@media(max-width:650px){main{padding:16px 12px 28px}.labnav button small{display:none}.vword{padding:12px}.vword .lens{min-height:72px}.vcontext{padding:13px 15px}.searchfilters .vfilters{gap:5px}.vsettings .vfilters{grid-template-columns:1fr 1fr}.vsettings .vfilters>div:first-child{grid-column:1/-1}.pagepanel{padding:17px}.apphead{margin-bottom:12px}}
+
+/* 0.0.3 */
+main{max-width:850px}
+main.isTense{max-width:1080px}
+.apphead{gap:8px}
+.apphead .muted{font-variant-numeric:tabular-nums}
+.labnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;gap:4px;border-radius:17px}
+.labnav button{font-size:15px;min-height:44px;line-height:1.3;font-weight:550;border-radius:12px}
+.labnav button small{font-size:12px;color:inherit;opacity:.76;font-weight:450}
+.labnav button[aria-selected=true]{background:#176b70;color:#fff;box-shadow:0 3px 7px #24565d1c}
+.labnav button[aria-selected=true] small{opacity:.92}
+button:disabled:not(.primary){opacity:.5;cursor:default}
+button.primary:disabled{opacity:.55;cursor:default}
+.searchrow,.bookHead,.tenseHeading,.lookupNote,.searchbox{display:flex;align-items:center;gap:10px}
+.searchbox{position:relative;flex:1;min-width:0}
+.searchbox svg{position:absolute;width:19px;height:19px;left:13px;color:var(--muted);pointer-events:none}
+.vcontrols{padding:15px 17px 13px}
+.vcontrols input[type=search]{padding:10px 10px 10px 41px;min-width:0;min-height:46px;font-size:16px;background:#ffffff37;border-color:#597e8e45}
+.vcontrols input[type=search]::placeholder{color:var(--muted);opacity:.84}
+.vcontrols input[type=search]:focus{outline:2px solid var(--accent);outline-offset:0}
+#vRandom,#random{font-size:14px;font-weight:550;min-height:44px;white-space:nowrap;padding:8px 14px;color:var(--accent)}
+.lookupNote{gap:4px;justify-content:space-between;font-size:12px;color:var(--accent);margin-top:6px}
+.lookupNote .quiet,.retry,.vempty .quiet{color:var(--accent);font-weight:600;padding:7px 4px;font-size:13px}
+.vempty{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.searchfilters{margin-top:9px;font-size:13px}
+.searchfilters summary{color:var(--ink);font-weight:550;padding:3px 0}
+#scopeName{color:var(--muted);font-weight:400;margin-inline-start:4px;font-size:12px}
+.vresults{max-height:122px;padding:1px;overscroll-behavior:contain}
+.vresults button{min-height:34px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px;text-align:left}
+.vresults button[aria-current=true]{background:rgba(70,165,156,.11)}
+.vresults .pager{color:var(--accent);font-weight:650}
+.vmeta,#vIndex,#vHint,#vStage{font-size:12px}
+.vmeta{margin-top:6px;flex-wrap:wrap;gap:4px}
+.vword .vnav{padding-top:12px;margin-top:13px}
+.vnav button{min-height:43px;font-size:14px;padding:8px 15px}
+.vword #vNext:not(:disabled){background:#176b70;border-color:transparent;color:#fff;font-weight:550}
+.vword #vNext:not(:disabled):hover{background:#105b60}
+.vtop button{min-height:40px;min-width:40px;font-size:25px}
+.vnav #vIndex{text-align:center;line-height:1.35;font-variant-numeric:tabular-nums}
+.vrating button{min-height:40px;font-size:14px}
+.vword #vToTense{font-weight:550;font-size:14px;min-height:40px}
+.vword #vMeaning{max-width:100%;text-wrap:balance;line-height:1.45}
+.vfilters>*{min-width:0}
+.vfilters select{max-width:100%}
+.bookHead{justify-content:space-between;flex-wrap:wrap;gap:8px}
+.bookHead h2{font-size:19px}
+.bookHead h2 span{font-size:15px;font-weight:500;color:var(--muted)}
+.bookHead p{margin:4px 0}
+.bookHead button{min-height:43px;font-size:14px}
+.wordbook .onlineVoice{border-top:1px solid #7895a433;padding-top:15px;margin-top:16px;font-size:14px;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.wordbook input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.wordbook .muted,.vsettings>p{font-size:13px;line-height:1.6}
+.vfamily{align-items:center}
+.vfamily small{margin-right:6px}
+#vDef .quiet{text-align:left}
+#vDef small{font-size:11px}
+.tenseHeading{margin:19px 2px 14px;justify-content:space-between;flex-wrap:wrap}
+.tenseHeading>div{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.tenseHeading h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.035em}
+#showTable{min-height:36px;padding:5px 0;color:var(--accent)}
+#tableBox{scroll-margin-top:16px}
+#tableBox:focus{outline:none}
+#tenseLab .layout>div{min-width:0}
+#tenseLab .layout select{font-size:16px;min-height:43px;text-overflow:ellipsis}
+#tenseLab .layout label{font-size:13px}
+#tenseLab .tense{font-size:16px}
+#tenseLab .sentence{font-size:clamp(27px,4.3vw,42px)}
+#tenseLab .forms button{min-width:0}
+#tenseLab .forms button b{font-size:21px;max-width:100%}
+#tenseLab .forms .ipa{font-size:14px;max-width:100%}
+#tenseLab .tablebox{padding-inline:18px}
+#matrix{font-size:15px;table-layout:fixed}
+#matrix th{font-size:14px;padding:10px 6px}
+#matrix th:first-child{width:86px}
+#matrix td{padding:5px 2px}
+#matrix td button{font-size:15px;font-weight:550;line-height:1.4;height:100%;padding:10px 7px}
+#matrix td button small{font-size:12px;font-weight:400;margin-top:4px;line-height:1.35}
+#matrix td button[aria-pressed=true]{color:var(--accent)}
+#tenseLab .audio-grid button{min-height:40px}
+#tenseLab .voice-row select{max-width:min(330px,62%)}
+#tenseLab .voice-row{flex-wrap:wrap}
+@media(max-width:700px){
+ main{padding:18px 12px 28px}
+ .apphead h1{font-size:clamp(22px,5.7vw,27px)}
+ .apphead .eyebrow{font-size:9px;letter-spacing:.18em}
+ .labnav{gap:2px;border-radius:16px;padding:4px;margin-bottom:12px}
+ .labnav button{font-size:15px;min-height:43px}
+ .labnav button small{display:none}
+ .searchrow{gap:7px}
+ #vRandom,#random{padding-inline:11px}
+ .vcontrols{padding:12px}
+ .vmeta{font-size:11px}
+ .searchfilters .vfilters{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px}
+ .vfilters select{padding-inline:7px;font-size:14px}
+ .vword .lens{padding-top:10px}
+ .lenspart .letters{font-size:clamp(32px,10vw,50px)}
+ .lenspart .sound{font-size:15px}
+ .lens.split .sound{font-size:13px}
+ .vword #vMeaning{font-size:19px;padding-inline:4px}
+ .vword .vnav{gap:5px}
+ .vnav button{font-size:14px;padding:8px 11px}
+ .vword #vIndex{font-size:12px}
+ .vcontext .vex{font-size:21px}
+ .vrating{gap:6px}
+ .vrating button{padding:6px 4px;font-size:13px}
+ .tenseHeading{margin-block:14px 10px}
+ .tenseHeading>div{gap:2px;flex-direction:column;align-items:flex-start}
+ #showTable{min-height:29px;padding:2px 0;font-size:12px}
+ #tenseLab .layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 8px}
+ #tenseLab .layout select{padding-inline:7px;font-size:15px}
+ #tenseLab .controls,#tenseLab .tablebox{padding:13px}
+ #tenseLab .forms button{padding:10px 12px}
+ #tenseLab .forms button b{font-size:19px}
+ #tenseLab .forms{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tenseLab .audio-grid{gap:6px}
+ #tenseLab .audio-grid button{padding-inline:9px}
+ #tenseLab .tablewrap{overflow:visible}
+ #matrix,#matrix tbody{display:block;width:100%;min-width:0}
+ #matrix tr:first-child{display:none}
+ #matrix tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #matrix th[scope=row]{grid-column:1/-1;width:auto;border:0;padding:12px 2px 3px;color:var(--ink);font-weight:650;font-size:16px}
+ #matrix td{display:flex;min-width:0;border:0;padding:0}
+ #matrix td button{border-color:#7895a433;min-height:90px;display:block;padding:9px 10px;line-height:1.32;font-size:16px}
+ #matrix td button:before{content:attr(data-aspect);font-size:12px;display:block;color:var(--muted);margin-bottom:4px}
+ #matrix td button[aria-pressed=true]{border-color:var(--accent)}
+ #matrix td button[aria-pressed=true]:before{color:inherit;font-weight:650}
+ #matrix td button small{font-size:13px}
+}
+@media(max-width:359px){
+ .apphead h1{font-size:21px}
+ .searchrow #vRandom{padding-inline:8px}
+ .searchbox svg{width:16px;left:8px}
+ .vcontrols input[type=search]{padding-left:28px;font-size:15px}
+ .vnav button{padding:8px;font-size:13px}
+ .vword #vIndex{font-size:11px}
+ .vmeta{font-size:10px}
+ .lookupNote{font-size:11px}
+ .lookupNote .quiet{font-size:12px}
+ .vrating button{font-size:12px}
+}
+@media(prefers-color-scheme:dark){
+ .labnav button[aria-selected=true],.vword #vNext:not(:disabled){background:#96d6cf;color:#102f33}
+ .vword #vNext:not(:disabled):hover{background:#b2e7de}
+ .vcontrols input[type=search]{background:#0b222c44;border-color:#a3c6cf52}
+ .vresults button[aria-current=true]{background:#123b3f}
+}
+main, main.isTense{max-width:1000px}
+#matrix td button::after{content:none}
+@media(max-width:700px){
+ #matrix td button::before{content:attr(data-aspect) '  ♪'}
+ .vresults{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:2px 0 4px;scrollbar-width:thin}
+ .vresults button{flex:0 0 auto;max-width:90%}
+ .vresults button:focus-visible{outline-offset:-2px}
+ .vmeta{align-items:center}
+}
+@media(min-width:701px){
+ #matrix td button{display:flex;flex-direction:column;justify-content:center}
+ .vresults{max-height:120px}
+ #vLens:not(.split) .letters{font-size:clamp(44px,5.9vw,58px)}
+}
+#vLens:not(.split) .lenspart{max-width:100%;min-width:0}
+@media(max-width:700px){.vcontrols input[type=search],#tenseLab .layout select{font-size:16px}}
+
+</style></head><body><main><header class="apphead"><div><div class="eyebrow">Make English Make Sense.</div><h1>Gagayu English Lab</h1></div><span class="muted">v0.0.3</span></header><nav aria-label="主导航" class="glass labnav" role="tablist">
+  <button id="tabVocab" role="tab" aria-controls="vocabLab" aria-selected="true">探索 <small>Explore</small></button>
+  <button id="tabTense" role="tab" aria-controls="tenseLab" aria-selected="false" aria-label="时态实验室">时态 <small>Tenses</small></button>
+  <button id="tabReview" role="tab" aria-controls="reviewLab" aria-selected="false">复习 <small>Review</small></button>
+  <button id="tabMe" role="tab" aria-controls="meLab" aria-selected="false">我的 <small>Me</small></button>
+</nav>
+<section hidden id="tenseLab" role="tabpanel" aria-labelledby="tabTense">
+<header class="tenseHeading"><div><h2>时态实验室</h2><button id="showTable" class="quiet">查看 16 种时态 ↓</button></div><button id="random" title="随机选择动词、场景、时态和句型">↻ 随机组合</button></header>
+<section aria-label="造句设置" class="glass controls"><div class="layout"><div><label for="verb">动词 Verb</label><select id="verb"></select></div><div><label for="scenario">生活场景 Context</label><select id="scenario"></select></div><div><label for="subject">主语 Subject</label><select id="subject"><option>I</option><option>You</option><option>He</option><option>She</option><option>We</option><option>They</option></select></div><div><label for="time">时间 Time</label><select id="time"><option>现在</option><option>过去</option><option>将来</option><option>过去将来</option></select></div><div><label for="aspect">状态 Aspect</label><select id="aspect"><option>一般</option><option>进行</option><option>完成</option><option>完成进行</option></select></div><div><label for="mode">句型 Form</label><select id="mode"><option>肯定句</option><option>否定句</option><option>疑问句</option></select></div></div></section><div class="forms" id="forms"></div><section class="glass panel"><div class="tense" id="name" aria-live="polite"></div><div class="sentence" id="sentence"></div><div class="ipa" id="ipa"></div><p id="cn"></p><div class="formula" id="formula"></div><div class="focus-note muted">独立跟读窗口 · 当前例句</div><div aria-label="朗读控制" class="audio-grid"><button class="primary" id="play">▶ 朗读 1.0×</button><button class="play-slow" id="slow">▶ 慢速 0.75×</button><button aria-label="停止朗读" disabled="" id="stopAll" title="停止朗读">■ 停止</button></div><div aria-live="polite" class="audio-status" id="normalStatus" role="status"></div><div aria-live="polite" class="audio-status" id="slowStatus" role="status"></div><details><summary>语音设置</summary><div class="audio-settings" id="normalSettings"><label for="rate">正常语速</label><select id="rate"><option value="0.5">0.5×</option><option value="0.65">0.65×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option selected="" value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option></select><button class="popout" id="normalPop">↗ 独立窗口</button></div><div class="audio-settings" id="slowSettings"><label for="slowRate">慢速语速</label><select id="slowRate"><option value="0.5">0.5×</option><option value="0.65">0.65×</option><option selected="" value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option></select><button class="popout" id="slowPop">↗ 独立窗口</button></div><div class="voice-row"><label for="voice">Voice</label><select id="voice"><option value="">自动选择</option></select><button id="voiceTest">试听</button></div>可用声音取决于浏览器与系统。若无女性音色，请在 Mac 系统设置中下载 Ava、Samantha 等英语语音。</details></section><section class="glass tablebox" id="tableBox" tabindex="-1"><div class="sectionhead"><h2>16 种时态总表</h2><small>点击单元格，切换时态并朗读肯定句</small></div><div class="tablewrap"><table id="matrix" aria-label="16 种时态总表"></table></div></section><footer>40 个高频动词 · 93 个生活搭配 · 美式宽式 IPA · 系统语音合成（非真人录音）<br/>过去将来使用过去视角语境；连读与弱读可能与标音不同。</footer></section><section hidden="" id="vocabLab" role="tabpanel" aria-labelledby="tabVocab">
+<div class="glass vcontrols">
+ <div class="searchrow">
+  <div class="searchbox">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><circle cx="10.25" cy="10.25" r="6.9"/><path d="M15.4 15.4 21 21" stroke-linecap="round"/></svg>
+   <input aria-label="搜索单词、中文或短语" aria-controls="vResults" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" id="vSearch" placeholder="搜索英文、中文或短语" type="search" enterkeyhint="search"/>
+  </div>
+  <button id="vRandom" title="在当前学习范围内随机选词">↻ 随机</button>
+ </div>
+ <div class="vresults" hidden id="vResults" role="group" aria-label="匹配的单词"></div>
+ <div class="lookupNote" id="lookupNote" hidden><span id="lookupText"></span><button class="quiet" id="revealMatches" aria-controls="vResults" aria-expanded="false" hidden>更多匹配 ▾</button><button class="quiet" id="resumeLesson">回到学习</button></div>
+ <details class="searchfilters" id="filters">
+  <summary>学习范围 <span id="scopeName"></span></summary>
+  <div class="vfilters">
+   <div><label for="vMode">词库 / 学习模式</label><select id="vMode">
+     <option value="core">完整学习词</option><option value="atlas">词光 · Word Atlas</option>
+     <option value="starter">词光 A1（785 词）</option><option value="all">全部词库</option>
+     <option value="favorites">收藏</option><option value="review">到期复习</option><option value="new">未学完整词</option>
+    </select></div>
+   <div><label for="vTopic">场景</label><select id="vTopic"><option value="">全部场景</option></select></div>
+  </div>
+ </details>
+ <div class="vmeta"><span id="vCount" aria-live="polite"></span><span id="vProgress"></span></div>
+</div>
+<div class="glass vempty" hidden id="vEmpty"><span id="emptyMessage"></span><button class="quiet" id="emptyReturn">继续学习</button></div>
+<div id="vStudy">
+<section class="glass vword"><div class="vtop"><span class="muted" id="vPos"></span><button aria-label="收藏单词" id="vStar" title="收藏单词">☆</button></div><div class="muted vcenter" id="vStage"></div><button aria-label="点击单词朗读" class="lens" id="vLens" title="点击单词朗读"></button><div class="vcenter ipa" id="vWhole"></div><div class="vcenter muted" id="vAlt"></div><div class="vcenter vtranslation"><button id="vMeaning" title="点击显示或隐藏中文"></button></div><div class="muted vcenter" id="vHint"></div><div class="vdots" id="vDots"></div><div class="vcenter muted" id="vStatus" role="status"></div><div class="vnav"><button id="vPrev">← 上一个</button><div class="muted" aria-live="polite" id="vIndex"></div><button id="vNext">下一个 →</button></div><div class="vreview compact"><div class="sectionhead"><h2>记忆程度</h2><small id="vReviewInfo"></small></div><div class="vrating"><button data-grade="again">不认识</button><button data-grade="hard">有点模糊</button><button data-grade="known">已掌握</button></div></div><button hidden="" id="vToTense">动词变化 · 16 种时态 ↗</button></section>
+<div class="glass vcontext" id="vContext"><div class="vexample" id="vExample"><h2>生活例句</h2><div class="vex" id="vEx"></div><div class="ipa" id="vEp"></div><div class="vexcn" id="vEc"></div><div class="vplay left compact-audio"><button id="vExPlay">▶ 1.0×</button><button id="vExSlow">▶ 0.75×</button></div></div><div class="definition" hidden="" id="vDef"></div><div hidden="" id="vInsight"></div><details class="inline-details" hidden="" id="vCompare"><summary>易混词辨析</summary><div id="vCompareBody"></div></details><details class="inline-details" id="vCollDetails"><summary>常用搭配</summary><div id="vColl"></div></details><details hidden="" id="vFamilyWrap"><summary>关联单词</summary><div class="vfamily" id="vFamily"></div></details><button class="quiet retry" id="detailRetry" hidden>重新加载例句</button><div class="muted" hidden="" id="vPending">本词已收录音标；中文释义、搭配及例句待补充。</div></div>
+
+
+</div>
+
+
+</section><section hidden="" id="reviewLab" role="tabpanel" aria-labelledby="tabReview"><div class="glass pagepanel"><h2>复习</h2><p class="muted">按自己的节奏，不必打卡。</p><div class="reviewstats"><div><strong id="rDue">0</strong><small>待复习</small></div><div><strong id="rSaved">0</strong><small>收藏</small></div><div><strong id="rKnown">0</strong><small>已标记掌握</small></div></div><button class="primary" id="rStart">开始复习</button> <button id="rFavorites">查看收藏</button><div class="reviewlist" id="rList"></div></div></section><section hidden id="meLab" role="tabpanel" aria-labelledby="tabMe">
+  <div class="glass pagepanel"><h2>我的英语实验室</h2><p id="mCounts"></p><p class="muted">收藏和学习进度保存在当前浏览器。换设备前可以在下方导出记录。</p></div>
+  <section class="glass vsettings wordbook">
+    <div class="bookHead">
+      <div><h2>词光 <span lang="en">Word Atlas</span></h2><p class="muted">已内置 7,298 个词条，搜索和学习时直接可用。</p></div>
+      <button class="primary" id="studyAtlas">学习词光</button>
+    </div>
+    <p id="atlasLoad" class="muted" role="status"></p>
+    <button class="quiet retry" id="atlasRetry" hidden>重新加载例句和搭配</button>
+    <label class="onlineVoice"><input id="atlasAudio" type="checkbox"/> 使用词光在线美式发音</label>
+    <p class="muted">默认使用系统语音。开启后，播放有对应录音的单词时会向 0xlei.tech 请求音频，失败时自动改用系统语音。</p>
+    <details class="inline-details"><summary>词库来源与许可</summary>
+      <p>自编教学内容 © 2026 <a href="https://github.com/gagayu110/gagayu-english-lab/blob/main/CONTENT_LICENSE.md" target="_blank" rel="noopener noreferrer">Gagayu · Gagayu English Lab</a> — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>。程序代码采用 MIT。</p>
+      <p><a href="https://github.com/designfuchen/word-atlas/tree/2f241394246f03099dbc74b2a416ffb47ecfffea/data" target="_blank" rel="noopener noreferrer">Word Atlas contributors</a> — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · <a href="https://github.com/designfuchen/word-atlas/blob/2f241394246f03099dbc74b2a416ffb47ecfffea/CONTENT_LICENSE.md" target="_blank" rel="noopener noreferrer">内容授权</a></p>
+      <p>本版选取并重排了词条字段，整理音标格式，翻译话题名称，并将索引与例句分开加载。词光内容由 AI 生成，未经逐条人工审校。</p>
+    </details>
+    <details class="inline-details" id="customLexicon"><summary>本机扩展词库（可选）</summary>
+      <p>已有的本机扩展会保留。可另外添加符合词光格式的 JSON，新文件只替换本机扩展，不改动内置词库。</p>
+      <div class="vsettingrow"><button id="atlasPick">添加本机词库</button><input accept=".json,application/json" hidden id="atlasFile" type="file"/><button id="atlasReset">移除本机扩展</button></div>
+      <p class="muted" id="atlasStatus" role="status"></p>
+    </details>
+  </section>
+<details class="glass vsettings" open=""><summary>语音与学习设置</summary><div class="vfilters"><div><label for="vVoice">美式音色</label><select id="vVoice"></select></div><div><label for="vRate">点击单词朗读速度</label><select id="vRate"></select></div><div><label for="vSlowRate">例句慢速速度</label><select id="vSlowRate"></select></div></div><div class="vsettingrow"><label><input id="vHide" type="checkbox"/> 默认隐藏中文（主动回忆）</label><button id="vExport">导出学习记录</button><button id="vImportBtn">导入记录</button><input accept=".json,application/json" hidden="" id="vImport" type="file"/></div><div class="muted" id="vStorage"></div><div class="muted">语音为系统合成；优先选择可用美式女性声音。点击单词即可朗读。可用音色与联网情况取决于系统和浏览器。</div></details><footer>词光数据由 AI 生成，欢迎指出具体语境中的错误。来源与许可见上方「词库来源与许可」。</footer></section>
+</main>
+<!-- SCRIPTS -->
+</body></html>
