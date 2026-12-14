@@ -1,0 +1,23 @@
+name: "Learning question · 学习痛点"
+description: "Start with a real moment of confusion. 从一次真实的困惑出发。"
+title: "[Learning] "
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: "What were you trying to understand? · 当时想弄懂什么？"
+      placeholder: "Why can the same pen be borrowed and lent? 同一支笔为什么可以用两个不同的动词？"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "What did you try and where did you get stuck? · 试过什么，卡在哪里？"
+      description: "Use a fictional example and omit personal details. 可用虚构例句，请隐去个人信息。"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "How would you know it helped? · 怎样算学懂了？"
+      description: "A small change or a new example is welcome. Discuss the problem before starting implementation. 可以建议改动一个例句，先讨论再开发。"

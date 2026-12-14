@@ -1,0 +1,28 @@
+name: "Bug report · 程序问题"
+description: "Show us where a learning flow broke. 描述学习过程中遇到的故障。"
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "For security issues use SECURITY.md. Do not upload personal data or exports. 安全问题请私下报告，请勿附上学习记录。"
+  - type: input
+    id: environment
+    attributes:
+      label: "Version, browser and device · 版本、浏览器和设备"
+      placeholder: "0.0.3, Chromium, Android, web / offline file"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce · 复现步骤"
+      description: "Include the tab, mode, search and actions. 请注明页面、模式、搜索词和操作顺序。"
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: "Expected and actual behavior · 预期与实际结果"
+      description: "Use invented data. Crop any screenshots. 请用虚构数据，并先裁掉截图中的个人信息。"
+    validations:
+      required: true

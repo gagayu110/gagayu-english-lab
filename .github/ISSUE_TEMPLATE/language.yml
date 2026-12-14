@@ -1,0 +1,30 @@
+name: "Language correction · 语言纠错"
+description: "Improve a pronunciation, meaning, example or translation. 纠正发音、释义、例句或翻译。"
+title: "[English] "
+body:
+  - type: input
+    id: location
+    attributes:
+      label: "Word, phrase or tense cell · 词条、短语或时态单元格"
+      placeholder: "drink → She → coffee → present continuous"
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: "What is confusing or inaccurate? · 哪里不准确或容易误解？"
+      description: "Quote only the relevant part of the lab. 只引用本实验室需要纠正的部分。"
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: "Suggested wording and context · 建议表达和语境"
+      description: "Include region, register, dialect or alternatives if relevant. 可注明地区、语体、方言及其他成立的用法。"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: "Evidence and reuse rights · 依据与许可"
+      description: "Link to the source or explain your own example. Avoid copied definitions or audio. 可提供来源链接或原创说明，勿转载词典释义或录音。"
