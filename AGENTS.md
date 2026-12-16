@@ -8,8 +8,10 @@ Read [PHILOSOPHY.md](PHILOSOPHY.md), [CONTRIBUTING.md](CONTRIBUTING.md) and the 
 
 | Path | Responsibility |
 | --- | --- |
-| `src/index.html` | HTML and embedded CSS. Keep one script marker and the licensing panel. |
+| `src/index.html`, `src/discovery.css` | HTML and styles embedded at build time. Keep one script marker and the licensing panel. |
 | `src/app.js`, `src/lexicon.js` | Exploration, lookup, review, progress and deck navigation. |
+| `src/practice.js`, `src/discoveries.js` | Contrast lessons and local notes. |
+| `src/updates.js`, `src/release.json` | The current version’s learner notice. |
 | `src/atlas.js`, `src/loader.js` | Local pack handling and asynchronous details with integrity checks. |
 | `src/scenarios.js`, `src/tense-engine.js`, `src/tenses.js` | Scenario data, sentence rules and UI. |
 | `src/speech.js`, `src/comparisons.js` | System voices and bilingual comparison cards. |

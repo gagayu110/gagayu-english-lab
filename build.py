@@ -1,4 +1,4 @@
-"""Build the 0.0.4 Web and offline editions from pinned sources and original lessons."""
+"""Build the Web and offline editions from pinned sources and original lessons."""
 import base64
 import word_lens as lens
 import hashlib
@@ -26,7 +26,12 @@ Source: https://github.com/designfuchen/word-atlas/tree/{REF}/data
 Changes: selected and reordered fields, localized topics, formatted IPA,
 grouped A1 entries and separated the index from the details. */
 """
-MODULES = ['scenarios', 'speech', 'tense-engine', 'tenses', 'word-lens', 'lexicon', 'comparisons', 'atlas', 'app']
+MODULES = ['scenarios', 'speech', 'tense-engine', 'tenses', 'word-lens', 'lexicon',
+           'comparisons', 'atlas', 'discoveries', 'practice', 'updates', 'app']
+RELEASE = json.loads((SRC / 'release.json').read_text(encoding='utf-8'))
+VERSION = RELEASE['version']
+BASICS = ("I you he she it we they me him her us them my your his its our their "
+          "mine yours hers ours theirs I'm you're he's she's it's we're they're").split()
 
 
 def read(name):
@@ -78,6 +83,26 @@ def split_rows(rows):
     return words, details
 
 
+def contractions():
+    # Keep the expansion and its own example together, including both uses of ’s.
+    cards = {}
+    for name, ipa, full, meaning, ex, ec, phrase, translation in lens.table('contractions'):
+        w = cards.setdefault(name, dict(w=name, ipa=ipa, pos='缩写', source='gagayu',
+            topic='日常', complete=True, alt=[], ex=ex, ec=ec, senses=[], examples=[],
+            coll=[], expansions=[]))
+        if (full in w['expansions'] or w['ipa'] != ipa or not all((full, meaning, ex, ec, phrase, translation))
+                or not ex.lower().startswith(name.lower() + ' ')):
+            raise ValueError('Check contraction ' + name)
+        w['expansions'].append(full)
+        w['senses'].append(dict(pos='缩写', zh=meaning, en='short for ' + full, source='gagayu'))
+        w['examples'].append(dict(en=ex, zh=ec))
+        w['coll'].append([phrase, translation])
+    for w in cards.values():
+        w['cn'] = '；'.join(s['zh'] for s in w['senses'])
+        w['definition'] = ' • '.join(s['en'] for s in w['senses'])
+    return list(cards.values())
+
+
 def compile_words():
     rows = verified_atlas()
     words, details = split_rows(rows)
@@ -86,11 +111,15 @@ def compile_words():
                           topic='日常', complete=True, alt=[], ex=ex, ec=ec,
                           senses=[dict(pos=pos, zh=zh, en=en, source='gagayu')],
                           examples=[dict(en=ex, zh=ec)], definition=en, coll=[[phrase, translation]]))
+    words.extend(contractions())
     report, cmu_license = lens.compile_lens(words, details)
+    missing = sorted(set(BASICS) - {w['w'] for w in words})
+    if missing:
+        raise ValueError('Missing core forms: ' + ', '.join(missing))
     sources = {
         'atlas': dict(name='Word Atlas contributors', revision=REF, license='CC BY 4.0',
                       status='pinned, AI-generated', url=f'https://github.com/designfuchen/word-atlas/tree/{REF}'),
-        'gagayu': dict(name='Gagayu English Lab', revision='0.0.4', license='CC BY 4.0',
+        'gagayu': dict(name='Gagayu English Lab', revision=VERSION, license='CC BY 4.0',
                        status='authored, machine-checked', url='https://github.com/gagayu110/gagayu-english-lab'),
         'cmu': dict(name='CMUdict', revision=lens.CMU_REF, license='Carnegie Mellon University LICENSE',
                     status='pinned, pronunciation evidence', url=f'https://github.com/cmusphinx/cmudict/tree/{lens.CMU_REF}'),
@@ -98,11 +127,12 @@ def compile_words():
     }
     report.update(sources=sources, cmuNotice=cmu_license, hashes={'atlas':SHA256, 'cmu':lens.CMU_FILES},
                   atlas=len(rows), a1=sum(w.get('starter',False) for w in words),
-                  senses=sum(len(r['senses']) for r in rows)+len(words)-len(rows),
-                  collocations=sum(len(r['col']) for r in rows)+len(words)-len(rows),
+                  senses=sum(len(r['senses']) for r in rows)+sum(len(w.get('senses', [])) for w in words),
+                  collocations=sum(len(r['col']) for r in rows)+sum(len(w['coll']) for w in words),
+                  basicForms=BASICS, expansions={w['w']:w['expansions'] for w in words if 'expansions' in w},
                   distinctCollocations=len({lens.key(c[0]) for d in details for c in d[2]} |
                                            {lens.key(c[0]) for w in words for c in w['coll']}),
-                  version='0.0.4', humanReviewed=0,
+                  version=VERSION, humanReviewed=0,
                   fieldPolicy={'default':'base and record', 'readings':'per variant source, labels by gagayu',
                                'annotated':'gagayu + base IPA, checked against whole',
                                'estimated':'gagayu rules + base IPA, CMU where matched, not human reviewed',
@@ -118,6 +148,8 @@ def summary(r):
         f"共有 {r['senses']:,} 个义项、{r['collocations']:,} 条搭配记录，按英文去重后有 {r['distinctCollocations']:,} 个搭配。",
         f"中文释义 {r['chinese']:,} 条（{100*r['chinese']/n:.2f}%），美式音标 {r['ipa']:,} 条（{100*r['ipa']/n:.2f}%）。"
         "按字段是否存在统计，未逐条人工审校。", '',
+        f"目标基础形式 {len(r['basicForms'])} 个均有独立词卡，其中 {len(r['expansions'])} 个缩写对应 "
+        f"{sum(map(len, r['expansions'].values()))} 种完整表达。仅统计本次核对清单。", '',
         f"**可分切 {c['any']:,} 条（{r['coveragePct']['any']:.2f}%）**，保留整词 {len(r['wholeOnly']):,} 条。"
         f"词光原有词头覆盖 {c['atlasAny']:,} / {r['atlas']:,}，A1 覆盖 {c['a1Any']} / {r['a1']}。", '',
         '| 模式 | 可显示 | 专门标注 | 自动推算 | 占全部词头 |',
@@ -150,13 +182,19 @@ def summary(r):
 
 
 def main():
+    if (VERSION != json.loads((ROOT / 'package.json').read_text())['version'] or
+            not re.fullmatch(r'\d+\.\d+\.\d+', VERSION) or
+            not isinstance(RELEASE.get('items'), list) or not RELEASE['items'] or
+            not all(isinstance(s, str) and s.strip() for s in [RELEASE.get('summary'), *RELEASE['items']])):
+        raise ValueError('Update src/release.json together with package.json')
     words, details, report, cmu_license = compile_words()
-    template = read('index.html')
+    template = read('index.html').replace('/* DISCOVERY */', read('discovery.css'))
     if template.count('<!-- SCRIPTS -->') != 1 or REF not in template or template.count('<!-- CMU LICENSE -->') != 1:
         raise ValueError('Missing script marker or source attribution')
-    template = template.replace('<!-- CMU LICENSE -->', cmu_license)
+    template = template.replace('<!-- CMU LICENSE -->', cmu_license).replace('BUILD_VERSION', VERSION)
     legal = '/*\n' + (ROOT / 'LICENSE').read_text(encoding='utf-8') + '*/\n'
-    initial = legal + NOTICE + 'window.Gagayu = {sources:' + compact(report['sources']) + '};\nGagayu.words=' + compact(words) + ';\n'
+    initial = (legal + NOTICE + 'window.Gagayu = {sources:' + compact(report['sources'])
+               + ',release:' + compact(RELEASE) + '};\nGagayu.words=' + compact(words) + ';\n')
     detail = NOTICE + 'Gagayu.enrich(' + compact(details) + ');\n'
     blob = detail.encode()
     name = 'atlas-' + hashlib.sha256(blob).hexdigest()[:14] + '.js'
@@ -171,14 +209,14 @@ def main():
     SITE.mkdir(parents=True, exist_ok=True)
     (SITE / name).write_bytes(blob)
     (SITE / 'index.html').write_bytes(page(loader))
-    (OUT / 'Gagayu-English-Lab-0.0.4.html').write_bytes(page(detail))
+    (OUT / f'Gagayu-English-Lab-{VERSION}.html').write_bytes(page(detail))
     for f in SITE.glob('atlas-*.js'):
         if f.name != name and re.fullmatch('atlas-[0-9a-f]{14}.js', f.name) and f.read_bytes().startswith(NOTICE.encode()):
             f.unlink()
     (OUT / 'lexicon-quality.md').write_text(summary(report), encoding='utf-8')
     (OUT / 'lexicon-quality.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('Word Lens:', report['coveragePct'], '· dist/lexicon-quality.json')
-    print(f'0.0.4 · {len(words):,} words · dist/web/index.html + {name} · standalone HTML')
+    print(f'{VERSION} · {len(words):,} words · dist/web/index.html + {name} · standalone HTML')
 
 
 if __name__ == '__main__':

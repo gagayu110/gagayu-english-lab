@@ -1,6 +1,6 @@
 # Security · 安全政策
 
-The current review baseline is **0.0.4**. Earlier snapshots have no separate maintenance commitment. 当前安全检查基线为 0.0.4，旧快照没有单独维护承诺。
+The current review baseline is **0.0.5**. Earlier snapshots have no separate maintenance commitment. 当前安全检查基线为 0.0.5，旧快照没有单独维护承诺。
 
 ## Report in private · 私下报告
 

@@ -1,5 +1,12 @@
 # Changelog · 变更记录
 
+## 0.0.5 · Learning in context · 2026-12-16
+
+- Show a short, dismissible notice on first entry after each update. 点击版本号或「我的 → 本次更新」可以再次查看并直接练习。
+- Add 11 original cards and seven contractions, including both meanings of *he’s*, *she’s* and *it’s*. 单字母查词优先词头，更多结果标出来源。仅为内置代词 I 的独立系统朗读加句点，减少部分音色读出 “capital I” 的情况。
+- Pair word cards with examples on desktop and put examples before ratings on phones. 在借伞、搬箱子和夸朋友三个场景中听两种说法，换个情境再试。练习不代替自评。
+- Keep personal notes in this browser. Backups with notes use v2. 无笔记时沿用 v1 导出，导入旧备份时保留笔记。无法写入时提示学习者导出。
+
 ## 0.0.4 · Gagayu Lexicon & Word Lens · 2026-12-16
 
 - Keep Word Atlas and 29 original additions searchable as one lexicon. Preserve extra senses and pronunciation variants without replacing built-in records. 支持词形、搭配、短语和同名本机词条。
