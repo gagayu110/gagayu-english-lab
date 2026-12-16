@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const hash = (s, alg = 'sha256', enc = 'hex') => crypto.createHash(alg).update(s).digest(enc);
 const site = read('dist/web/index.html');
-const standalone = read('dist/Gagayu-English-Lab-0.0.4.html');
+const standalone = read('dist/Gagayu-English-Lab-' + JSON.parse(read('package.json')).version + '.html');
 const scripts = [...site.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const atlas = read('data/word-atlas/word-atlas.json');
 const rows = JSON.parse(atlas);
@@ -19,14 +19,14 @@ const detail = read('dist/web/' + asset);
 const context = vm.createContext({});
 context.window = context;
 context.Gagayu = {};
-for (const name of ['scenarios', 'tense-engine', 'word-lens', 'lexicon', 'comparisons', 'atlas']) {
+for (const name of ['scenarios', 'tense-engine', 'word-lens', 'lexicon', 'comparisons', 'atlas', 'practice', 'discoveries', 'speech']) {
   vm.runInContext(read('src/' + name + '.js'), context, { filename: name + '.js' });
 }
 const lab = context.Gagayu;
 
 test('pinned Atlas subset and licensed additions with no legacy fields', () => {
   assert.equal(hash(atlas), 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5');
-  assert.equal(words.length, 7327);
+  assert.equal(words.length, 7345);
   const atlasWords = words.filter(w=>w.ai != null);
   assert.equal(atlasWords.length,7298);
   assert.ok(words.filter(w=>w.ai==null).every(w=>w.source==='gagayu' && !w.rank));
@@ -66,7 +66,7 @@ test('both artifacts retain attribution, changes, version, and license notices',
     assert.ok(html.includes('github.com/gagayu110/gagayu-english-lab/blob/main/CONTENT_LICENSE.md'));
     assert.doesNotMatch(html, /<script\s+src=|<img\b|<audio\b|@font-face|data:(image|audio)\//i);
   }
-  assert.equal(scripts.length, 11);
+  assert.equal(scripts.length, 14);
   for (const code of scripts) new vm.Script(code);
 });
 test('Chinese and normalized English lookup, including irregular inflections', () => {
@@ -125,7 +125,7 @@ test('every displayed state reconstructs its spelling and original phone/stress 
   assert.equal(report.total,words.length);
   assert.equal(report.ipa,words.length);
   assert.equal(report.chinese,words.length);
-  assert.equal(report.senses,13733+29);
+  assert.equal(report.senses,13733+50);
   assert.equal(report.counts.phrase,report.counts.ch);
   assert.equal(report.counts.any + Object.keys(report.wholeOnly).length,words.length);
   assert.equal(Object.keys(report.provenance).length,words.length);
@@ -189,4 +189,108 @@ test('same-spelling imports add readings and senses without replacing trusted fi
   assert.equal(merged.senses.find(s=>s.pos==='v.').pronunciations[0],'laɪˈbreri');
   assert.equal(lab.lexicon.create(results,lab.tenseData).search('本机动词')[0].w,'library');
   assert.equal(lab.atlas.merge(results,pack.words)[0].cn,merged.cn);
+});
+
+test('30 basic forms, full expansions, pronoun pairs and one-letter searches', () => {
+  const report = JSON.parse(read('dist/lexicon-quality.json'));
+  const lex = lab.lexicon.create(words, lab.tenseData);
+  const forms = "I you he she it we they me him her us them my your his its our their mine yours hers ours theirs I'm you're he's she's it's we're they're".split(' ');
+  assert.deepEqual(report.basicForms, forms);
+  for (const form of forms) {
+    for (const spelling of [form, form.toUpperCase(), form.toLowerCase().replace("'", '’')]) {
+      const { items, labels } = lex.lookup(spelling);
+      assert.equal(items[0].w, form);
+      assert.equal(labels.get(items[0]), '词头');
+      assert.ok(items[0].ipa && items[0].cn && items[0].complete);
+    }
+  }
+  assert.equal(Object.keys(report.expansions).length, 7);
+  assert.equal(Object.values(report.expansions).flat().length, 10);
+  for (const [name, full] of Object.entries(report.expansions)) {
+    const card = lex.byWord.get(name.toLowerCase());
+    assert.equal(card.examples.length, full.length);
+    for (const [i, expansion] of full.entries()) {
+      const { items, labels } = lex.lookup(expansion);
+      assert.equal(items[0], card);
+      assert.equal(labels.get(card), '缩写');
+      assert.equal(card.senses[i].en, 'short for ' + expansion);
+      assert.ok(card.examples[i].en && card.examples[i].zh);
+    }
+  }
+  for (const k of ['i','a']) {
+    const { items, labels } = lex.lookup(k);
+    assert.ok(items.length > 1 && items.length < words.length / 4);
+    assert.ok(items.slice(1).every(w => w.w.toLowerCase().startsWith(k) && labels.get(w) === '前缀'));
+  }
+  for (const [q, first, next] of [['我','I','me'], ['她','she','her'], ['他们的','their','theirs']]) {
+    const answers = lex.search(q);
+    assert.equal(answers[0].w, first);
+    assert.equal(answers[1].w, next);
+  }
+  // An exact headword (being as a noun) still outranks a verb form.
+  assert.equal(lex.search('being')[0].w, 'being');
+  assert.equal(lex.search('being')[1].w, 'be');
+  for (const form of ['am','is','are','was','were','been']) {
+    assert.equal(lex.search(form)[0].w, 'be');
+  }
+});
+
+test('only the built-in I has punctuation on headword speech', () => {
+  const card = words.find(w => w.w === 'I');
+  assert.equal(card.ipa, 'aɪ');
+  assert.equal(card.ex, 'I like this song.');
+  assert.equal(lab.speech.headwordText(card), 'I.');
+  assert.equal(lab.speech.headwordText({...card, source:'local'}), 'I');
+  for (const w of words) if (w !== card) assert.equal(lab.speech.headwordText(w), w.w);
+  assert.equal(card.w, 'I');
+});
+
+test('all practice links resolve and practice gives feedback for both answers', () => {
+  assert.equal(lab.practice.lessons.length, 3);
+  const terms = new Set();
+  for (const lesson of lab.practice.lessons) {
+    const {lines, task} = lesson;
+    assert.equal(lines.length, 2);
+    for (const [term, en, zh, why] of lines) {
+      assert.ok(words.some(w => w.w === term));
+      assert.equal(lab.practice.find(term), lesson);
+      assert.ok(en.toLowerCase().includes(term.toLowerCase()) && zh && why);
+      terms.add(term);
+    }
+    assert.equal(task.options.length, 2);
+    assert.ok(task.gap.includes('___') && task.options[task.answer] && task.hint && task.why);
+  }
+  assert.equal(terms.size, 6);
+  assert.equal(lab.practice.find('YOU’RE'), lab.practice.find('your'));
+  assert.equal(lab.practice.find('other'), undefined);
+});
+
+test('notes merge by word and text with stable ordering and no silent replacement', () => {
+  const {merge} = lab.discoveries;
+  const first = {word:"you're",text:'first',updated:1};
+  const second = {word:'YOU’RE',text:'second',updated:2};
+  const together = merge([first],[second,first]);
+  assert.equal(together.length, 2);
+  assert.equal(JSON.stringify(together), JSON.stringify([second, first]));
+  assert.equal(merge(together,[{word:"You're",text:' first ',updated:3}])[0].updated,3);
+  assert.equal(merge(together,together).length,2);
+  assert.equal(merge([first],[{...first,word:'your'}]).length,2);
+  for (const bad of [undefined, {}, [null], [{...first,text:''}], [{...first,text:'x'.repeat(601)}],
+    [{...first,word:' '}], [{...first,updated:-1}], [{...first,updated:Infinity}]]) {
+    assert.throws(()=>merge([first],bad), /Invalid note/);
+  }
+});
+
+test('the learner announcement follows the package in both builds', () => {
+  const release = JSON.parse(read('src/release.json'));
+  assert.equal(release.version, JSON.parse(read('package.json')).version);
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(release.version, lock.version);
+  assert.equal(release.version, lock.packages[''].version);
+  assert.ok(release.summary.trim() && release.items.length && release.items.every(i => i.trim()));
+  for (const html of [site, standalone]) {
+    assert.ok(html.includes('release:' + JSON.stringify(release)));
+    assert.ok(html.includes('本次更新 · v' + release.version));
+    assert.ok(!html.includes('BUILD_VERSION') && !html.includes('/* DISCOVERY */'));
+  }
 });

@@ -10,7 +10,9 @@ const flags = [
   '--disable-renderer-backgrounding',
 ];
 const site = path.resolve(__dirname, '../dist/web');
-const standalone = path.join(site, '../Gagayu-English-Lab-0.0.4.html');
+const releaseInfo = require('../src/release.json');
+const version = require('../package.json').version;
+const standalone = path.join(site, '../Gagayu-English-Lab-' + version + '.html');
 const asset = fs.readdirSync(site).find((n) => n.endsWith('.js'));
 const key = 'gagayu-english-lab6-progress';
 const html = fs.readFileSync(site + '/index.html'),
@@ -125,8 +127,8 @@ async function main() {
         document.querySelector('#vLens .letters').textContent,
       ];
     });
-    assert.deepEqual(summary, [7327, 7327, 7298, 7298, 0, 7327, 7327, 0, 16, 4, 'library']);
-    ok('7,327 unique built-in records, each has senses, examples and collocations');
+    assert.deepEqual(summary, [7345, 7345, 7298, 7298, 0, 7345, 7345, 0, 16, 4, 'library']);
+    ok('7,345 unique built-in records, each has senses, examples and collocations');
     await find(p, 'hello');
     assert.equal(await word(p), 'hello');
     assert.equal(await p.locator('#vNext').isEnabled(), true);
@@ -217,7 +219,7 @@ async function main() {
     assert.equal(await val(p, 'vMode'), 'new');
     ok('out-of-range lookup returns to original course and topic');
     await p.click('#tabMe');
-    assert.match(await info(p, 'mCounts'), /7,327/);
+    assert.match(await info(p, 'mCounts'), /7,345/);
     await p.click('#studyAtlas');
     assert.equal(await val(p, 'vMode'), 'atlas');
     assert.equal(await info(p, 'vCount'), '7,298 个词');
@@ -337,11 +339,11 @@ async function main() {
       null,
       { polling: 25 },
     );
-    assert.match(await info(p, 'mCounts'), /7,328/);
+    assert.match(await info(p, 'mCounts'), /7,346/);
     await p.reload();
     await ready(p);
     await p.waitForFunction(
-      () => document.querySelector('#mCounts').textContent.includes('7,328'),
+      () => document.querySelector('#mCounts').textContent.includes('7,346'),
       null,
       { polling: 30 },
     );
@@ -356,7 +358,7 @@ async function main() {
     await p.click('#customLexicon summary');
     await p.click('#atlasReset');
     await p.waitForFunction(
-      () => document.querySelector('#mCounts').textContent.includes('7,327'),
+      () => document.querySelector('#mCounts').textContent.includes('7,345'),
       null,
       { polling: 25 },
     );
@@ -550,6 +552,364 @@ async function main() {
     await find(p, 'library');
     assert.ok(await p.isVisible('#vEx'));
     await p.close();
+
+    p = await fixture(br);
+    const noticeKey = 'gagayu-seen-release-' + version;
+    const popup = await fixture(br,{hash:'#practice=' + encodeURIComponent(JSON.stringify({
+      channel:'slow', values:{}, voice:'',
+    }))});
+    assert.equal(await popup.title(),'慢速跟读 · Gagayu English Lab v' + version);
+    assert.ok(await popup.isHidden('#updates'));
+    assert.equal(await popup.evaluate(k=>localStorage.getItem(k),noticeKey),null);
+    await popup.close();
+    assert.equal(await info(p,'version'), 'v' + version);
+    assert.ok(await p.isVisible('#updates'));
+    assert.ok(await p.isHidden('#updateItems'));
+    assert.equal(await info(p,'updateSummary'),releaseInfo.summary);
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),noticeKey),'1');
+    await p.press('#showUpdates','Enter');
+    assert.ok(await p.isVisible('#updateItems'));
+    assert.deepEqual(await p.locator('#updateItems li').allTextContents(),releaseInfo.items);
+    await p.click('#dismissUpdates');
+    assert.ok(await p.isHidden('#updates'));
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'version');
+    await p.reload();
+    await ready(p);
+    assert.ok(await p.isHidden('#updates'));
+    await p.click('#version');
+    assert.ok(await p.isVisible('#updateItems'));
+    await p.click('#updateItems .lessonLinks button:first-child');
+    assert.equal(await word(p),'borrow');
+    assert.ok(await p.isHidden('#updates'));
+    await p.click('#tabMe');
+    await p.click('#releaseHistory summary');
+    assert.deepEqual(await p.locator('#meUpdateItems li').allTextContents(),
+      await p.locator('#updateItems li').allTextContents());
+    await p.click('#meUpdateItems .lessonLinks button:nth-child(2)');
+    assert.equal(await word(p),'I');
+    await p.evaluate(k=>{
+      localStorage.removeItem(k);
+      localStorage.setItem('gagayu-seen-release-0.0.4','1');
+    },noticeKey);
+    await p.reload();
+    await ready(p);
+    assert.ok(await p.isVisible('#updates'));
+    await p.reload();
+    await ready(p);
+    assert.ok(await p.isHidden('#updates'));
+    assert.equal(await p.evaluate(()=>localStorage.getItem('gagayu-seen-release-0.0.4')),'1');
+    await p.close();
+    ok('each release is announced once, can be dismissed, reopened, and leads to practice');
+
+    p = await fixture(br);
+    await speech(p);
+    await p.reload();
+    await ready(p);
+    for (const [q,expected] of [['i','I'],['a','a'],['he','he'],['SHE','she'],['我','I'],
+      ['you’re',"you're"],['you are',"you're"],['am','be'],['is','be'],['are','be']]) {
+      await find(p,q);
+      assert.equal(await word(p),expected,q);
+      assert.ok(await p.isHidden('#vResults'));
+      assert.doesNotMatch(await info(p,'vCount'),/[0-9],?[0-9]{2}/);
+      if (q==='a') assert.match(await info(p,'vAlt'),/弱读.*强调/);
+      if (q==='我') {
+        await p.click('#revealMatches');
+        assert.equal(await p.locator('[data-result="1"] .resultKind').textContent(),'代词');
+        await p.click('[data-result="1"]');
+        assert.equal(await word(p),'me');
+      }
+      if (q==='i') {
+        await p.click('#revealMatches');
+        assert.equal(await p.locator('[data-result="0"] .resultKind').textContent(),'词头');
+        assert.equal(await p.locator('[data-result="1"] .resultKind').textContent(),'前缀');
+      }
+      if (q==='are') assert.match(await info(p,'vCount'),/词形.*are → be/);
+    }
+    await find(p,'she has');
+    assert.equal(await word(p),"she's");
+    assert.match(await info(p,'vEx'),/just called/i);
+    await p.click('#vExSlow');
+    assert.equal(await p.evaluate(()=>calls.at(-1)[0]),"She's just called me.");
+    await p.click('#vExpansion button:first-child');
+    assert.equal(await val(p,'vSearch'),'she has');
+    assert.equal(await word(p),"she's");
+    assert.match(await info(p,'vEx'),/neighbor/);
+    assert.match(await info(p,'vEc'),/邻居/);
+    assert.equal(await p.evaluate(()=>document.activeElement.textContent),'she is');
+    ok('short queries, pronouns, labeled suggestions, be forms and contextual contractions');
+
+    await find(p,'I');
+    await p.evaluate(()=>window.calls=[]);
+    await p.click('#vLens');
+    await p.press('#vLens','Space');
+    await p.evaluate(()=>document.activeElement.blur());
+    await p.keyboard.press('Space');
+    assert.deepEqual(await p.evaluate(()=>calls.map(c=>c[0])),['I.','I.','I.']);
+    assert.equal(await word(p),'I');
+    assert.equal(await p.locator('#vLens .sound').innerText(),'/aɪ/');
+    await p.click('#vExPlay');
+    assert.equal(await p.evaluate(()=>calls.at(-1)[0]),'I can help you.');
+    await p.click('#vDef summary');
+    await p.locator('#vDef button').filter({hasText:'I like this song.'}).click();
+    assert.equal(await p.evaluate(()=>calls.at(-1)[0]),'I like this song.');
+    await p.click('#tabMe');
+    await p.selectOption('#vVoice','1');
+    await p.click('#tabVocab');
+    await p.click('#vLens');
+    assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['I.','Default',1,'en-US']);
+    for (const term of ['eye','a','read','live']) {
+      await find(p,term);
+      await p.click('#vLens');
+      assert.equal(await p.evaluate(()=>calls.at(-1)[0]),term);
+    }
+    assert.equal(await db(p),null);
+    ok('stand-alone I on click and keyboard, voice change, complete examples and control words');
+
+    for (const [a,b,answer,expected] of [
+      ['borrow','lend',1,'Can you lend me your charger?'],
+      ['I','me',1,'Can you call me tonight?'],
+      ['your',"you're",0,'Your drawing is beautiful.'],
+    ]) {
+      await find(p,a);
+      assert.ok(await p.isVisible('#relation'));
+      assert.ok(await p.isHidden('#practicePanel'));
+      const line = await p.locator('[data-line="1"] .spoken').textContent();
+      await p.click('[data-line="1"]');
+      assert.equal(await word(p),b);
+      assert.equal(await p.evaluate(()=>calls.at(-1)[0]),line);
+      await p.click('#vExSlow');
+      assert.equal(await p.evaluate(()=>calls.at(-1)[0]),line);
+      await p.click('[data-side="0"]');
+      assert.equal(await word(p),a);
+      await p.click('#practiceToggle');
+      assert.equal(await info(p,'practiceFeedback'),'');
+      await p.locator('#practiceOptions button').nth(1-answer).click();
+      assert.match(await info(p,'practiceLine'),/___/);
+      const hint = await info(p,'practiceFeedback');
+      assert.ok(hint);
+      await p.locator('#practiceOptions button').nth(answer).click();
+      assert.equal(await info(p,'practiceLine'),expected);
+      assert.notEqual(await info(p,'practiceFeedback'),hint);
+      assert.equal(await db(p),null);
+      await p.click('#practiceToggle');
+      await p.click('#practiceToggle');
+      assert.match(await info(p,'practiceLine'),/___/);
+      await p.click('#vNext');
+      assert.equal(await val(p,'vSearch'),'');
+    }
+    await find(p,'library');
+    for (const selector of ['#relation','#practiceToggle','#pairWords','#practicePanel'])
+      assert.ok(await p.isHidden(selector));
+    await p.close();
+    ok('all three comparisons read the selected line, allow retry and skip without grading');
+
+
+    const noteKey = 'gagayu-discoveries-1';
+    const storedNotes = p => p.evaluate(k=>JSON.parse(localStorage.getItem(k)),noteKey);
+    const backup = async p => {
+      const [file] = await Promise.all([p.waitForEvent('download'),p.click('#vExport')]);
+      const data = JSON.parse(fs.readFileSync(await file.path(),'utf8'));
+      await file.delete();
+      return data;
+    };
+    const restore = async (p, contents, fail=false) => {
+      await p.evaluate(()=>document.getElementById('vStorage').textContent='');
+      await p.locator('#vImport').setInputFiles({
+        name:'backup.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(contents)),
+      });
+      await p.waitForFunction(()=>document.querySelector('#vImport').value==='' &&
+        document.querySelector('#vStorage').textContent);
+      assert.match(await info(p,'vStorage'),fail ? /导入失败/ : /已导入记录/);
+    };
+    const createNote = async (p, text) => {
+      if (await p.isHidden('#notePanel')) await p.click('#noteToggle');
+      await p.fill('#notePanel > form textarea',text);
+      await p.click('#notePanel > form button[type=submit]');
+    };
+    p = await fixture(br);
+    await find(p,'borrow');
+    await p.click('#noteToggle');
+    await p.fill('#notePanel textarea','   ');
+    assert.equal(await p.isDisabled('#notePanel button[type=submit]'),true);
+    await p.fill('#notePanel textarea','unsaved draft');
+    await p.click('#vNext');
+    assert.equal(await storedNotes(p),null);
+    await find(p,'borrow');
+    await p.click('#noteToggle');
+    assert.equal(await p.inputValue('#notePanel textarea'),'unsaved draft');
+    const rawText = 'I borrow <b>your</b> umbrella. & 我拿到了伞。';
+    await createNote(p,rawText);
+    assert.equal(await p.locator('#notePanel .discovery p').textContent(),rawText);
+    assert.equal(await p.locator('#notePanel .discovery p b').count(),0);
+    assert.equal(await db(p),null);
+    await p.click('[data-side="1"]');
+    assert.match(await info(p,'noteToggle'),/1/);
+    await p.click('#noteToggle');
+    assert.equal(await p.locator('#notePanel .discovery p').textContent(),rawText);
+    await p.click('#vMeaning');
+    for (const id of ['relation','why','notePanel','noteToggle','practiceToggle','vInsight'])
+      assert.ok(await p.isHidden('#'+id),id);
+    assert.equal(await p.locator('.translation').count(),0);
+    await p.click('[data-side="0"]');
+    assert.ok(await p.isHidden('#noteToggle'));
+    await p.click('#vMeaning');
+    await p.reload();
+    await ready(p);
+    await p.click('#tabMe');
+    assert.equal(await info(p,'myNoteTotal'),'1 条');
+    await p.fill('#findNote','unrelated');
+    assert.equal(await p.locator('#myNoteList .discovery').count(),0);
+    await p.fill('#findNote','lend');
+    assert.equal(await p.locator('#myNoteList .discovery p').textContent(),rawText);
+    await p.locator('#myNoteList button').filter({hasText:'编辑'}).click();
+    await p.fill('#myNoteList textarea','我借来，朋友借出');
+    await p.click('#myNoteList [type=submit]');
+    assert.equal((await storedNotes(p))[0].text,'我借来，朋友借出');
+    await p.fill('#findNote','借来');
+    await p.click('#myNoteList .noteWord');
+    assert.equal(await word(p),'borrow');
+    assert.ok(await p.isVisible('#notePanel'));
+    await p.click('#tabMe');
+    await p.check('#vHide');
+    assert.doesNotMatch(await info(p,'myNoteList'),/朋友借出/);
+    await p.click('#myNoteList button');
+    assert.match(await info(p,'myNoteList'),/朋友借出/);
+    await p.click('#tabVocab');
+    assert.ok(await p.isHidden('#notePanel'));
+    await p.click('#tabMe');
+    assert.doesNotMatch(await info(p,'myNoteList'),/朋友借出/);
+    await p.uncheck('#vHide');
+    ok('plain-text notes, optional drafts, edit, paired lookup, navigation and concealed recall');
+
+    const saved = await backup(p);
+    assert.equal(saved.version,2);
+    assert.deepEqual(saved.discoveries,await storedNotes(p));
+    await p.locator('#myNoteList button').filter({hasText:'删除'}).click();
+    await p.locator('#myNoteList button').filter({hasText:'取消'}).click();
+    assert.equal((await storedNotes(p)).length,1);
+    await p.locator('#myNoteList button').filter({hasText:'删除'}).click();
+    await p.locator('#myNoteList button').filter({hasText:'确认删除'}).click();
+    assert.equal((await storedNotes(p)).length,0);
+    await restore(p,saved);
+    await restore(p,saved);
+    assert.deepEqual(saved.discoveries,await storedNotes(p));
+    await restore(p,{version:1,progress:{I:{star:true}}});
+    assert.equal((await db(p)).i.star,true);
+    assert.deepEqual(saved.discoveries,await storedNotes(p));
+    const conflict = {...saved,discoveries:[{...saved.discoveries[0],text:'另一份笔记'}]};
+    await restore(p,conflict);
+    await restore(p,conflict);
+    assert.equal((await storedNotes(p)).length,2);
+    await restore(p,{version:2,progress:{i:{star:false}},discoveries:[null]},true);
+    assert.equal((await db(p)).i.star,true);
+    assert.equal((await storedNotes(p)).length,2);
+    await restore(p,{version:3,progress:{}},true);
+    assert.deepEqual((await backup(p)).discoveries,await storedNotes(p));
+    await p.close();
+    ok('delete confirmation, v1 preservation, v2 round trip, duplicates, conflicts and malformed imports');
+
+
+    p = await fixture(br);
+    await p.addInitScript(()=>{
+      Object.defineProperty(window,'localStorage',{get(){
+        throw new DOMException('Disabled for test','SecurityError');
+      }});
+    });
+    await p.reload();
+    await ready(p);
+    assert.ok(await p.isVisible('#updates'));
+    await p.reload();
+    await ready(p);
+    assert.ok(await p.isHidden('#updates'));
+    await find(p,'I');
+    await createNote(p,'can still export');
+    assert.match(await info(p,'notePanel'),/仅在本页有效/);
+    await p.click('#tabMe');
+    assert.match(await info(p,'myNoteList'),/仅在本页有效/);
+    assert.equal((await backup(p)).discoveries[0].text,'can still export');
+    await restore(p,saved);
+    assert.match(await info(p,'vStorage'),/笔记仅在本页有效/);
+    assert.equal((await backup(p)).discoveries.length,2);
+    await p.addInitScript(()=>Object.defineProperty(window,'sessionStorage',{get(){
+      throw new DOMException('Disabled for test','SecurityError');
+    }}));
+    await p.reload();
+    await ready(p);
+    assert.ok(await p.isVisible('#updates'));
+    await p.click('#dismissUpdates');
+    assert.ok(await p.isHidden('#updates'));
+    await p.click('#version');
+    assert.ok(await p.isVisible('#updateItems'));
+    await p.close();
+
+    p = await fixture(br);
+    await p.evaluate(k=>localStorage.setItem(k,'broken'),noteKey);
+    await p.reload();
+    await ready(p);
+    await createNote(p,'new session');
+    assert.match(await info(p,'notePanel'),/未覆盖原数据/);
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),noteKey),'broken');
+    await p.close();
+    ok('release fallback and exportable session notes when persistent storage is denied or corrupt');
+
+    let finish;
+    p = await fixture(br,{delay:new Promise(resolve=>{finish=resolve;})});
+    await find(p,'borrow');
+    await p.click('#practiceToggle');
+    await p.locator('#practiceOptions button').last().click();
+    await p.click('#noteToggle');
+    await p.fill('#notePanel textarea','still typing');
+    finish();
+    await ready(p);
+    assert.equal(await p.inputValue('#notePanel textarea'),'still typing');
+    assert.match(await info(p,'practiceLine'),/lend/);
+    assert.equal(await word(p),'borrow');
+    await p.close();
+    ok('late dictionary details preserve the practice answer and note editor');
+
+    p = await fixture(br);
+    const viewportWords = ['I','borrow','teacher','keep an eye on','telecommunication','read','go','library','work'];
+    for (const [width,height] of [[1280,720],[1366,768],[1440,900],[390,844],[320,650]]) {
+      await p.setViewportSize({width,height});
+      for (const term of viewportWords) {
+        await find(p,term);
+        const bounds = await p.evaluate(()=>{
+          document.activeElement.blur();
+          window.scrollTo(0,0);
+          const pair = !document.querySelector('#pairExamples').hidden;
+          const sentence = pair ? '.line[aria-pressed=true] .spoken' : '#vEx';
+          const translation = pair ? '.line[aria-pressed=true] .translation' : '#vEc';
+          const selectors = ['#vLens .letters','#vLens .sound','#vMeaning',sentence,'#vNext','#vExPlay','#vExSlow'];
+          if (innerWidth >= 900) selectors.push(translation);
+          return {
+            overflow: document.documentElement.scrollWidth-innerWidth,
+            rating:document.querySelector('#wordRating').getBoundingClientRect().top,
+            example:document.querySelector('#vExample').getBoundingClientRect().bottom,
+            boxes:selectors.map(s=>{
+              const {top,left,bottom,right,width,height} = document.querySelector(s).getBoundingClientRect();
+              return {s,top,left,bottom,right,width,height};
+            }),
+          };
+        });
+        assert.ok(await p.isVisible('#updates'));
+        assert.ok(bounds.overflow<=1,term+' overflows at '+width);
+        if (width < 900) assert.ok(bounds.rating>bounds.example,'review should follow examples');
+        for (const b of bounds.boxes) {
+          assert.ok(b.width && b.height && b.left >= 0 && b.right <= width+1 && b.top >= 0 &&
+            (width < 390 || b.bottom <= height+1),JSON.stringify({width,height,term,b}));
+        }
+      }
+    }
+    await p.click('#showUpdates');
+    await p.click('#updateItems .lessonLinks button:nth-child(2)');
+    await p.click('#practiceToggle');
+    await createNote(p,'x'.repeat(600));
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.click('#tabMe');
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.close();
+    ok('45 layouts with release notice, first examples, controls, ratings and narrow-screen notes');
+
     assert.deepEqual([...urls], ['https://gagayu.test']);
     assert.deepEqual(errs, []);
     ok('standalone file, no external requests, no uncaught script errors');
