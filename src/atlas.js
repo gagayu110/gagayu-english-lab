@@ -1,8 +1,8 @@
 (() => {
   const clean = (v, max = 3000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-  const norm = (s) => clean(s).normalize('NFKC').toLowerCase();
+  const norm = Gagayu.lexicon.normalize;
   const ipa = (s) => clean(s, 160).replace(/^\/+|\/+$/g, '');
-  const ipaNorm = (s) => s.replace(/[ˈˌː. ∅]/g, '').replace(/g/g, 'ɡ');
+  const ipaNorm = (s) => ipa(s).normalize('NFC').replace(/g/g, 'ɡ');
   function convert(raw) {
     if (!Array.isArray(raw) || raw.length < 1 || raw.length > 40000)
       throw Error('需要 Word Atlas 词条数组（1–40000 条）');
@@ -27,11 +27,10 @@
         .map((s) => s.zh)
         .filter(Boolean)
         .join('；');
-      if (!w || !us || !cn || !senses.length || seen.has(norm(w))) {
+      if (!w || !us || !cn || !senses.length) {
         skipped++;
         continue;
       }
-      seen.add(norm(w));
       const examples = (Array.isArray(r.ex) ? r.ex : [])
         .slice(0, 6)
         .map((e) => ({ en: clean(e?.en, 500), zh: clean(e?.zh, 500) }))
@@ -45,6 +44,12 @@
         .slice(0, 20)
         .map((x) => clean(x, 120).replace(/\s*\([^)]*\)\s*$/, ''))
         .filter(Boolean);
+      const match = JSON.stringify([norm(w), ipaNorm(us), senses, examples, coll, ipa(r.uk), related, clean(r.tip,1500)]);
+      if (seen.has(match)) {
+        skipped++;
+        continue;
+      }
+      seen.add(match);
       out.push({
         w,
         ipa: us,
@@ -66,55 +71,74 @@
         related,
         atlasTip: clean(r.tip, 1500),
         alt: [],
-        rank: 100000,
+        source: 'local',
         complete: !!(examples.length && coll.length),
-        glossSource: 'Word Atlas · AI 生成，待审校',
+        glossSource: '本机导入 · 待审校',
         atlasId: /^[a-zA-Z0-9_-]+$/.test(id) ? id : '',
       });
     }
     if (!out.length) throw Error('未找到有效词条；请选择官方 word-atlas.json');
-    return { words: out, skipped };
+    return { words: merge([], out), skipped };
   }
-  function merge(base, imported) {
-    const result = base.map((w) => ({ ...w })),
-      map = new Map(result.map((w, i) => [norm(w.w), i]));
-    for (const w of imported) {
-      const i = map.get(norm(w.w));
-      if (i === undefined) {
-        map.set(norm(w.w), result.length);
-        result.push(w);
-        continue;
-      }
-      const old = result[i],
-        same = ipaNorm(old.ipa) === ipaNorm(w.ipa);
-      const merged = {
-        ...old,
-        atlasId: same ? w.atlasId : '',
-        atlasTip: w.atlasTip,
-        atlasSource: true,
-        cefr: w.cefr,
-        uk: w.uk,
-        senses: w.senses,
-        definition: w.definition,
-        related: [...new Set([...(old.related || []), ...w.related])],
-        cn: old.cn || w.cn,
-        pos: old.pos || w.pos,
-        examples: old.ex
-          ? [{ en: old.ex, zh: old.ec }, ...w.examples.filter((x) => x.en !== old.ex)]
-          : w.examples,
-        ex: old.ex || w.ex,
-        ec: old.ex ? old.ec : w.ec,
-        ep: old.ep || '',
-        coll: [...new Map([...(old.coll || []), ...w.coll].map((c) => [c[0], c])).values()].slice(0, 12),
-        glossSource: old.cn ? old.glossSource : w.glossSource,
-      };
-      merged.complete = !!(merged.cn && merged.ex && merged.ec && merged.coll.length);
-      if (!same) {
-        merged.alt = [...new Set([...(old.alt || []), w.ipa])];
-      }
-      result[i] = merged;
+  function unique(items, signature) {
+    const seen = new Map();
+    for (const item of items) {
+      const key = signature(item);
+      if (!seen.has(key)) seen.set(key, item);
     }
-    return result;
+    return [...seen.values()];
+  }
+  const pairKey = (pair) => JSON.stringify(pair.map(norm));
+  const senseKey = (s) => [s.pos, s.zh, s.en].map(norm).join('\n');
+  // Gather by headword before folding. Do not mutate the pinned records, even
+  // when an old IndexedDB pack is restored before the detail script arrives.
+  function merge(base, imported) {
+    const map = new Map(base.map(w => [norm(w.w), w]));
+    const groups = new Map();
+    for (const entry of imported) {
+      if (!entry || !clean(entry.w) || !ipa(entry.ipa) || !clean(entry.cn)) continue;
+      const key = norm(entry.w);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(entry);
+    }
+    for (const [key, rows] of groups) {
+      const builtin = map.get(key);
+      const old = builtin || { ...rows[0], source: 'local', ai: undefined, starter: false,
+        atlasId: /^[a-zA-Z0-9_-]+$/.test(rows[0].atlasId || '') ? rows[0].atlasId : '', lens: undefined, variants: undefined, estimated: undefined };
+      const all = builtin ? [builtin, ...rows] : rows;
+      const senses = new Map();
+      for (const row of all) {
+        for (const sense of row.senses || []) {
+          const id = senseKey(sense);
+          const first = senses.get(id);
+          const source = row === builtin ? (row.source || 'atlas') : 'local';
+          const item = first || { ...sense, source, sources: [], pronunciations: [] };
+          if (!item.sources.includes(source)) item.sources.push(source);
+          const ipas = sense.pronunciations || (row.variants ? [] : [row.ipa]);
+          for (const sound of ipas)
+            if (!item.pronunciations.some(p => ipaNorm(p) === ipaNorm(sound))) item.pronunciations.push(sound);
+          senses.set(id,item);
+        }
+      }
+      const list = [...senses.values()];
+      const coll = unique(all.flatMap(r => r.coll || []), pairKey);
+      const examples = unique(all.flatMap(r => r.examples || []), e => pairKey([e.en,e.zh]));
+      const alt = unique(all.flatMap(r => [r.ipa, ...(r.alt || [])]), ipaNorm).slice(1);
+      const cn = unique(all.flatMap(r => r.cn.split('；')).filter(Boolean), norm).join('；');
+      const pos = unique(all.flatMap(r => (r.pos || '').split(' / ')).filter(Boolean), norm).join(' / ');
+      map.set(key, {
+        ...old, alt, cn, pos, senses: list, definition: list.map(s=>s.en).filter(Boolean).join(' • '),
+        related: unique(all.flatMap(r=>r.related || []), norm), examples, coll,
+        ex: old.ex || examples[0]?.en || '', ec: old.ec || examples[0]?.zh || '',
+        uk: old.uk || rows.find(r=>r.uk)?.uk || '',
+        atlasTip: old.atlasTip || rows.find(r=>r.atlasTip)?.atlasTip || '',
+        complete: !!(old.complete || (cn && examples.length && coll.length)),
+        localSources: rows.map(r=>({ source: 'local', id: r.atlasId || '', ipa: r.ipa,
+          senses: (r.senses || []).map(senseKey), coll: (r.coll || []).map(pairKey),
+          examples: (r.examples || []).map(e => pairKey([e.en,e.zh])) })),
+      });
+    }
+    return [...map.values()];
   }
   function store(mode, action) {
     return new Promise((resolve, reject) => {

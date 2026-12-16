@@ -1,0 +1,11 @@
+# Gagayu Lexicon · Word Lens
+
+Gagayu English Lab 0.0.4 · original teaching annotations · [CC BY 4.0](../../CONTENT_LICENSE.md). The IPA used to annotate Word Atlas entries retains [Word Atlas contributors' credit](../../THIRD_PARTY_NOTICES.md). Original annotations were prepared with AI assistance and checked by software. No claim of individual human review.
+
+- `lessons.tsv` contains original supplemental cards in this order — headword, US IPA, part of speech, Chinese sense, English gloss, example, translation, collocation and translation. The forms for go, do and work also appear in the project's tense scenarios.
+- `readings.tsv` labels parallel readings in source order. The optional last field provides an additional original reading. Source IPA is retained. A label describes context and cannot instruct the browser voice to pronounce an isolated homograph a particular way.
+- `lens.tsv` contains mode, spelling, surface IPA and optional morpheme meanings. A vertical bar delimits segments. Spaces and hyphens belong to the spelling column. IPA in each chunk comes from the full expression. In phonics ∅ marks a silent letter. In syllables, spelling is a visual anchor for the corresponding sound, not a hyphenation instruction.
+- `word_lens.py` validates annotations, compares candidate pronunciations with pinned CMUdict and rejects ambiguous letter alignments. Syllable estimates use onset and stress evidence. Suffix estimates need a related stem with compatible pronunciation. Phrase estimates require two aligned tokens. Homographs without context stay whole. No imported code or historical site files are used.
+- The default source for each built-in field is its Atlas ID or original lesson key. The per-word JSON report records exceptions and evidence. Local packs remain on device and identify additional senses, readings, examples and collocations separately. Neither quality report incorporates local packs.
+
+Report totals count normalized headwords. Multiword cards are a separate category. Category estimates exclude words without sufficient evidence, even when an IPA field is present. The union of visible modes is smaller than the sum of their counts. Structural checks cannot establish that every pronunciation or boundary is pedagogically correct.

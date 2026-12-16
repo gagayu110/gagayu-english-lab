@@ -1,5 +1,12 @@
 # Changelog · 变更记录
 
+## 0.0.4 · Gagayu Lexicon & Word Lens · 2026-12-16
+
+- Keep Word Atlas and 29 original additions searchable as one lexicon. Preserve extra senses and pronunciation variants without replacing built-in records. 支持词形、搭配、短语和同名本机词条。
+- Add independent syllable, word-building, phonics and phrase views. Verify each split against the displayed IPA. 标明推算结果，读音有冲突时保留整词。
+- Pin CMUdict and its notice. Generate quality reports outside the two-file site. 保留原有浏览器存储、离线文件和按需在线语音。
+- Keep unmatched progress dormant and exportable. 旧混合版独有的未核实词条不会重新分发。
+
 ## 0.0.3 · Open-source edition · 2026-12-14
 
 The open-source edition retains version **0.0.3**. Code uses [MIT](LICENSE) and original teaching materials use [CC BY 4.0](CONTENT_LICENSE.md). 版本号保持 0.0.3。本次开源未改动线上服务。

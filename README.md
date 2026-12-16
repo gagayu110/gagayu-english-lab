@@ -7,9 +7,11 @@
 
 A small English lab for people who learned another language first. Explore a word, hear it in context, change the tense and come back to it when you want. The interface pairs Chinese guidance with English examples. No account or daily streak required.
 
-**Version 0.0.3 · Open-source edition · Founded by Gagayu**
+**Version 0.0.4 · Open-source edition · Founded by Gagayu**
 
-Explore 7,298 words from Word Atlas, including 785 A1 entries. This edition builds entirely from a pinned dataset. The older mixed dictionary, its ranking and its word splits are excluded.
+Explore 7,327 entries in Gagayu Lexicon. The 7,298 Word Atlas entries (including 785 A1 words) retain their order. Original lessons add 29 entries including go, do, work and everyday expressions. The older mixed dictionary, its ranking and its word splits remain excluded.
+
+Select *teacher* to hear the whole word and see the two syllables. Select it again to see *teach* and *er*. Try *ship*, *make* and *keep an eye on*. Automatic estimates are labelled. Unresolved words keep the whole pronunciation. Homograph readings depend on context and system speech may choose a different reading.
 
 ## A two-minute experiment
 
@@ -29,9 +31,9 @@ python3 build.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web
 ```
 
-Open [the local lab](http://127.0.0.1:8000/). For a single-file copy, open `dist/Gagayu-English-Lab-0.0.3.html` directly. Use the local server for predictable storage across reloads.
+Open [the local lab](http://127.0.0.1:8000/). For a single-file copy, open `dist/Gagayu-English-Lab-0.0.4.html` directly. Use the local server for predictable storage across reloads.
 
-**Your learning data.** The browser stores progress in localStorage and optional word packs in IndexedDB. Before moving devices or switching editions, export a backup from **我的 · Me**. Progress imports skip words absent from the current dictionary. Keep the original export. Never attach it to an issue.
+**Your learning data.** The browser stores progress in localStorage and optional word packs in IndexedDB. Before moving devices or switching editions, export a backup from **我的 · Me**. Unmatched progress is retained for export and becomes visible again when the word is available. Keep the original export. Never attach it to an issue.
 
 **Audio.** Speech uses your system or browser by default. Some voices may use network services. Enabling Word Atlas recordings requests the selected audio ID from `0xlei.tech`. No recorded audio is bundled.
 
@@ -45,7 +47,7 @@ npx --no-install playwright install chromium --only-shell
 npm test
 ```
 
-For core checks without browser dependencies, run `python3 build.py` followed by `node --test tests/core.test.cjs`. The static site consists of an HTML page and a content-hashed detail script. Edit `src/` and rebuild. See the [project structure and working agreements](AGENTS.md).
+For core checks without browser dependencies, run `python3 build.py` followed by `node --test tests/core.test.cjs`. The static site consists of an HTML page and a content-hashed detail script. The build also writes `dist/lexicon-quality.json` and `dist/lexicon-quality.md` outside the web directory. See [Word Lens data and checks](data/gagayu/README.md). Edit `src/` and rebuild. See the [project structure and working agreements](AGENTS.md).
 
 ## An Invitation to Build Together
 
@@ -78,7 +80,9 @@ Gagayu
 
 Gagayu English Lab 是嘎嘎鱼为非英语母语学习者发起的英语实验室。你可以从一个词出发，听发音、看搭配、比较时态，再把仍有疑问的词留到下次。无需注册，也不用打卡。
 
-**0.0.3 开源版** 直接从固定版本的词光数据构建，共 7,298 个词条，含 785 个 A1 词。旧混合词库、词频排序、850 词选集和分切数据已从开源范围中移除。
+**0.0.4** 的 Gagayu Lexicon 含 7,327 个词条，保留词光 7,298 条及 785 个 A1 词，增加 29 条自编基础词和短语。沿用原有学习进度。旧版混合数据、排名和分切不参与构建。
+
+点一下 *teacher* 听整词并看音节，再点看词素。试试 *ship* 的自然拼读和 *keep an eye on* 的语块。自动推算有标记。分切依据不足时保留整词，多音词请结合语境辨认，系统语音可能选择其他读音。
 
 ### 从一个问题开始
 
@@ -92,7 +96,7 @@ Gagayu English Lab 是嘎嘎鱼为非英语母语学习者发起的英语实验�
 
 在仓库根目录执行 [上方两条 Python 命令](#try-it-locally)，打开 [本机实验室](http://127.0.0.1:8000/)。也可以直接打开构建生成的单文件 HTML。需要运行测试时，按 [开发与测试](#develop-and-test) 安装浏览器依赖。
 
-进度和收藏保存在当前浏览器，本机扩展词库存入 IndexedDB。更换设备、浏览器或版本前，请先到「我的」导出记录。导入时会跳过当前词库没有的词，请保留原始备份。请勿把真实学习记录上传到公开讨论区。
+进度和收藏保存在当前浏览器，本机扩展词库存入 IndexedDB。更换设备、浏览器或版本前，请先到「我的」导出记录。暂无词卡的记录可再次导出，恢复同名词条后重新显示，请保留原始备份。请勿把真实学习记录上传到公开讨论区。
 
 默认通过浏览器或系统朗读，部分音色可能联网。只有主动开启词光在线发音并播放对应单词时，应用才会向 `0xlei.tech` 请求相应录音。本仓库不分发音频文件。
 
@@ -123,6 +127,7 @@ Gagayu English Lab 源于一个简单的问题。
 | --- | --- |
 | Gagayu program code · 自有程序代码 | [MIT](LICENSE) |
 | Original teaching materials by Gagayu · 嘎嘎鱼原创教学内容 | [CC BY 4.0](CONTENT_LICENSE.md) |
+| CMUdict pronunciation evidence | [Full terms and disclaimer](data/cmudict/LICENSE) |
 | Word Atlas data and adaptations · 词光数据及其改编 | [CC BY 4.0 with separate credit · 独立署名](THIRD_PARTY_NOTICES.md) |
 
 [Word Atlas contributors](https://github.com/designfuchen/word-atlas/tree/2f241394246f03099dbc74b2a416ffb47ecfffea/data) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We selected fields, formatted IPA, translated topic labels and separated search from detail data. 本版选取词条字段、整理音标格式、翻译话题名称，并将检索索引与详情分开打包。

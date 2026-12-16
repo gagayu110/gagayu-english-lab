@@ -8,6 +8,7 @@ Gagayu（嘎嘎鱼）将其有权授权的本项目原创教学内容按[知识�
 
 ## What is covered · 适用范围
 
+- Original supplementary cards, reading labels and segmentation annotations in [data/gagayu](data/gagayu/README.md). Word Atlas IPA retains separate credit and CMUdict terms remain in force.
 - The original bilingual scenarios, exercise wording, translations, pronunciation annotations and example text used by the tense lab in [scenarios.js](src/scenarios.js) and [tense-engine.js](src/tense-engine.js). 时态实验室中的自编场景、练习文案、翻译、注音和例句文字。
 - The original contrast notes, dialogues and translations in [comparisons.js](src/comparisons.js), plus other original learning prompts and teaching examples authored for this project. 易混词辨析中的原创说明、对话、翻译及项目自编的其他教学提示和例句。
 

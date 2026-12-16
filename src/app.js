@@ -1,9 +1,8 @@
 (() => {
   const baseWords = Gagayu.words,
     data = Gagayu.tenseData;
-  const builtinKeys = new Set(
-    baseWords.filter((w) => w.ai != null).map((w) => w.w.normalize('NFKC').trim().toLowerCase()),
-  );
+  const norm = Gagayu.lexicon.normalize;
+  const atlasSize = baseWords.filter(w => w.ai != null).length;
   let W = baseWords,
     lex = Gagayu.lexicon.create(W, data),
     byWord = lex.byWord;
@@ -19,7 +18,11 @@
   try {
     const old = JSON.parse(localStorage.getItem(KEY) || '{}');
     if (old && typeof old === 'object' && !Array.isArray(old))
-      db = Object.assign(Object.create(null), old);
+      for (const [name, record] of Object.entries(old)) {
+        if (!record || typeof record !== 'object' || Array.isArray(record)) continue;
+        const key = norm(name);
+        db[key] = { ...db[key], ...record, ...(db[key]?.star ? {star:true} : {}) };
+      }
   } catch (e) {
     durable = false;
   }
@@ -135,13 +138,14 @@
   }
   refreshTopics();
   function rec(w) {
-    return db[w.w.toLowerCase()] || {};
+    return db[norm(w.w)] || {};
   }
   const stages = (w) => lex.stages(w);
   const title = {
     whole: '完整单词 · Word',
     sy: '音节分切 · Syllables',
-    mo: '构词分切 · Word building',
+    mo: '构词分切 · Morphology',
+    ch: '语块分切 · Chunks',
     ph: '自然拼读 · Phonics',
   };
   // The deck retains the user's course and cursor throughout a lookup.
@@ -228,7 +232,7 @@
       : 0;
     matchedPage = Math.floor(index / PAGE);
     if (!same) {
-      chosen = list.length > 0 && list[0].w.toLowerCase() === q.normalize('NFKC').toLowerCase();
+      chosen = list.length > 0 && norm(list[0].w) === norm(q);
       stopCard();
       resetFlip();
     }
@@ -360,7 +364,7 @@
     setTab('vocab');
     searchBox.value = word;
     lookup(word);
-    const found = list.findIndex((w) => w.w.toLowerCase() === word.toLowerCase());
+    const found = list.findIndex((w) => norm(w.w) === norm(word));
     if (found >= 0) resultAt(found, true);
     if (window.scrollY > 80) window.scrollTo(0, 0);
   }
@@ -373,56 +377,37 @@
       lens = el('vLens');
     lens.replaceChildren();
     lens.classList.toggle('split', k !== 'whole');
-    el('vStage').textContent = k === 'sy' && w.phraseSplit ? '语块分切 · Phrase' : title[k];
-    const pieces = k === 'whole' ? [[w.w, w.ipa]] : w[k];
+    const estimated = w.estimated?.includes(k);
+    el('vStage').textContent = title[k] + (estimated ? ' · 自动推算' : '');
+    const pieces = k === 'whole' ? [[w.w, w.ipa]] : w.lens[k];
     pieces.forEach((p, i) => {
-      const color =
-        k === 'sy' ? (p[1].includes('ˈ') ? 'stress' : 'weak') : k === 'whole' ? '' : 'c' + (i % 4);
+      const color = k === 'sy' || k === 'ch'
+        ? (p[1].includes('ˈ') ? 'stress' : p[1].includes('ˌ') ? 'c1' : 'weak')
+        : k === 'whole' ? '' : 'c' + (i % 4);
       const n = make('span', undefined, 'lenspart ' + color);
       n.append(make('span', p[0], 'letters'), make('span', '/' + p[1] + '/', 'sound'));
-      if (k === 'mo') n.append(make('span', p[2], 'meaning'));
+      if (k === 'mo' && !hiddenMeaning) n.append(make('span', p[2], 'meaning'));
       lens.append(n);
     });
     el('vWhole').textContent = k === 'whole' ? '' : '/' + w.ipa + '/';
-    el('vAlt').textContent =
-      k === 'whole'
-        ? w.variants?.length
-          ? w.variants.map((x) => x.pos + ' /' + x.ipa + '/ ' + x.cn).join(' · ')
-          : w.alt?.length
-            ? '其他读音：' + w.alt.map((x) => '/' + x + '/').join(' · ')
-            : ''
-        : '';
-    el('vHint').textContent =
-      ss.length === 1
-        ? '♪ 点击单词朗读'
-        : k === 'sy'
-          ? w.phraseSplit
-            ? '词语与读音 · 点击继续'
-            : w.auto
-              ? '自动近似分切 · 以完整音标为准'
-              : 'ˈ 主重音 · ˌ 次重音 · 点击继续分切并朗读'
-          : k === 'mo'
-            ? '词素在整词中的读音 · 点击恢复并朗读'
-            : k === 'ph'
-              ? '字母组合 → 音素（∅ 表示不单独发音）'
-              : '♪ 点击单词 · 分切并朗读';
+    const alternatives = (w.variants || []).map(x => '/' + x.ipa + '/' + (hiddenMeaning ? '' : ' ' + x.cn));
+    const other = (w.alt || []).filter(ipa => !w.variants?.some(x => x.ipa === ipa));
+    if (other.length) alternatives.push('其他读音 ' + other.map(x => '/' + x + '/').join(' · '));
+    el('vAlt').textContent = k === 'whole' ? alternatives.join(' · ') : '';
+    const hints = {
+      sy: 'ˈ 主重音 · ˌ 次重音',
+      mo: '词素在整词中的读音',
+      ph: pieces.some(p => p[1] === '∅') ? '∅ 表示不单独发音' : '字母组合与音素',
+      ch: '语块在短语中的读音',
+    };
+    el('vHint').textContent = ss.length === 1
+      ? (w.variants?.length ? '读音随语境变化 · 系统朗读供参考' : '♪ 点击朗读整词')
+      : k === 'whole' ? '♪ 点击分切并朗读'
+      : hints[k] + (stage === ss.length - 1 ? ' · 点击回到整词' : ' · 点击继续');
     const dots = el('vDots');
     dots.replaceChildren();
-    if (ss.length > 1)
-      ss.forEach((s, i) => {
-        const b = make('button');
-        b.title = title[s];
-        b.setAttribute('aria-label', title[s]);
-        b.setAttribute('aria-pressed', String(i === stage));
-        b.append(make('span'));
-        b.onclick = () => {
-          stage = i;
-          renderLens();
-          playV(current.w, false);
-        };
-        dots.append(b);
-      });
-    lens.setAttribute('aria-label', title[k] + '，点击朗读 ' + w.w);
+    if (ss.length > 1) ss.forEach((_, i) => dots.append(make('span', '', i === stage ? 'active' : '')));
+    lens.setAttribute('aria-label', title[k] + (estimated ? '，自动推算' : '') + '，点击朗读 ' + w.w + (ss.length > 1 ? '，切换至' + title[ss[(stage+1)%ss.length]] : ''));
     lens.title = '点击朗读 · ' + (Number(el('rate').value) === 1 ? '1.0' : el('rate').value) + '×';
   }
   function renderMeaning() {
@@ -431,7 +416,7 @@
     el('vEc').textContent = hiddenMeaning ? '' : current.ec || '';
   }
   function renderProgress() {
-    const vals = Object.values(db);
+    const vals = Object.keys(db).filter(k => byWord.has(k)).map(k => db[k]);
     const known = vals.filter((x) => x.grade === 'known').length,
       due = vals.filter((x) => x.due && x.due <= Date.now()).length;
     el('vProgress').textContent = '已掌握 ' + known + ' · 待复习 ' + due;
@@ -572,7 +557,7 @@
   el('vTopic').onchange = () => filter();
   el('vStar').onclick = () => {
     if (!current) return;
-    const key = current.w.toLowerCase();
+    const key = norm(current.w);
     db[key] = { ...rec(current), star: !rec(current).star };
     save();
     if (el('vMode').value === 'favorites') filter(false);
@@ -583,7 +568,7 @@
     stopOnline();
     const rate = Number(el(slow ? 'slowRate' : 'rate').value),
       channel = slow ? 'slow' : 'normal';
-    if (el('atlasAudio').checked && current?.atlasId && txt === current.w) {
+    if (el('atlasAudio').checked && current?.atlasId && !current.variants?.length && txt === current.w) {
       if (Gagayu.speech.active) stopSpeech();
       const token = ++audioToken;
       const a = new Audio(
@@ -683,7 +668,7 @@
     (b) =>
       (b.onclick = () => {
         if (!current) return;
-        const key = current.w.toLowerCase(),
+        const key = norm(current.w),
           g = b.dataset.grade,
           r = rec(current),
           day = 86400000;
@@ -714,8 +699,9 @@
       const x = JSON.parse(await f.text());
       if (x.version !== 1 || !x.progress || typeof x.progress !== 'object' || Array.isArray(x.progress))
         throw Error();
-      for (const [key, r] of Object.entries(x.progress)) {
-        if (!byWord.has(key) || !r || typeof r !== 'object') continue;
+      for (const [name, r] of Object.entries(x.progress)) {
+        const key = norm(name);
+        if (!key || key.length > 120 || !r || typeof r !== 'object' || Array.isArray(r)) continue;
         const prev = db[key] || {};
         db[key] = {
           star: typeof r.star === 'boolean' ? r.star : !!prev.star,
@@ -736,7 +722,7 @@
   el('vLens').addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
       e.preventDefault();
-      if (!e.repeat) playV(current?.w, false);
+      if (!e.repeat) advanceAndRead();
     }
   });
   document.addEventListener('keydown', (e) => {
@@ -770,17 +756,18 @@
     const def = el('vDef');
     def.replaceChildren();
     def.hidden = !(
-      w.definition ||
+      w.definition || w.senses?.length ||
       w.atlasSource ||
-      w.atlasId ||
+      w.atlasId || w.source === 'local' ||
       w.glossSource?.startsWith('Word Atlas')
     );
-    if (w.definition) {
+    if (w.definition || w.senses?.length) {
       const d = make('details');
       d.append(make('summary', '英文释义与其他词义'));
       for (const sense of w.senses || []) {
         d.append(
-          make('p', [sense.pos, hiddenMeaning ? '' : sense.zh, sense.en].filter(Boolean).join(' · ')),
+          make('p', [sense.pos, hiddenMeaning ? '' : sense.zh, sense.en,
+            sense.source === 'local' ? '本机导入 ' + (sense.pronunciations || []).map(p => '/' + p + '/').join(' ') : ''].filter(Boolean).join(' · ')),
         );
       }
       if (!w.senses?.length) d.append(make('p', w.definition));
@@ -808,8 +795,10 @@
       }
       def.append(d);
     }
-    if (w.atlasSource || w.atlasId || w.glossSource?.startsWith('Word Atlas'))
+    if (w.ai != null)
       def.append(make('small', '词光 · Word Atlas contributors — CC BY 4.0'));
+    else if (w.source === 'gagayu') def.append(make('small', 'Gagayu English Lab · CC BY 4.0'));
+    else if (w.source === 'local') def.append(make('small', '本机导入 · 待审校'));
     const ins = el('vInsight');
     ins.replaceChildren();
     ins.hidden = hiddenMeaning || !(w.tip || w.atlasTip);
@@ -930,7 +919,7 @@
     if (Gagayu.atlasReady) return;
     if (
       !Array.isArray(rows) ||
-      rows.length !== 7298 ||
+      rows.length !== atlasSize ||
       !rows.every((row) => Array.isArray(row) && row.length === 8)
     )
       throw Error('词库数据不完整');
@@ -939,7 +928,7 @@
     for (const w of baseWords) {
       if (w.ai == null) continue;
       const [senses, examples, coll, related, tip, uk, syn, ant] = rows[w.ai];
-      w.senses = senses.map(([pos, zh, en]) => ({ pos, zh, en }));
+      w.senses = senses.map(([pos, zh, en]) => ({ pos, zh, en, source: 'atlas' }));
       w.examples = examples.map(([en, zh]) => ({ en, zh }));
       w.definition = w.senses.map((s) => s.en).join(' • ');
       if (w.ex && w.ec) {
@@ -971,10 +960,7 @@
   };
   function applyPack(p) {
     pack = p;
-    const extra =
-      p?.words?.filter((w) => !builtinKeys.has(w.w.normalize('NFKC').trim().toLowerCase())) || [];
-    // Entries already supplied by the built-in edition appear just once.
-    W = extra.length ? Gagayu.atlas.merge(baseWords, extra) : baseWords;
+    W = p?.words?.length ? Gagayu.atlas.merge(baseWords, p.words) : baseWords;
     lex = Gagayu.lexicon.create(W, data);
     byWord = lex.byWord;
     refreshTopics();

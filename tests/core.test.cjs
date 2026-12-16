@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const hash = (s, alg = 'sha256', enc = 'hex') => crypto.createHash(alg).update(s).digest(enc);
 const site = read('dist/web/index.html');
-const standalone = read('dist/Gagayu-English-Lab-0.0.3.html');
+const standalone = read('dist/Gagayu-English-Lab-0.0.4.html');
 const scripts = [...site.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const atlas = read('data/word-atlas/word-atlas.json');
 const rows = JSON.parse(atlas);
@@ -19,22 +19,26 @@ const detail = read('dist/web/' + asset);
 const context = vm.createContext({});
 context.window = context;
 context.Gagayu = {};
-for (const name of ['scenarios', 'tense-engine', 'lexicon', 'comparisons', 'atlas']) {
+for (const name of ['scenarios', 'tense-engine', 'word-lens', 'lexicon', 'comparisons', 'atlas']) {
   vm.runInContext(read('src/' + name + '.js'), context, { filename: name + '.js' });
 }
 const lab = context.Gagayu;
 
-test('only the reviewed dictionary feeds the index, with no legacy ranks or segmentations', () => {
+test('pinned Atlas subset and licensed additions with no legacy fields', () => {
   assert.equal(hash(atlas), 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5');
-  assert.equal(words.length, 7298);
+  assert.equal(words.length, 7327);
+  const atlasWords = words.filter(w=>w.ai != null);
+  assert.equal(atlasWords.length,7298);
+  assert.ok(words.filter(w=>w.ai==null).every(w=>w.source==='gagayu' && !w.rank));
   assert.equal(words.filter((w) => w.starter).length, 785);
   assert.equal(new Set(words.map((w) => w.topic)).size, 19);
-  assert.equal(words.length, rows.length);
-  for (const [i, w] of words.entries()) {
+  assert.equal(atlasWords.length, rows.length);
+  for (const [i, w] of atlasWords.entries()) {
     const r = rows[i];
     assert.equal(w.ai, i);
     assert.equal(w.w, r.w);
-    assert.equal(w.ipa, r.us.replace(/^\/|\/$/g, ''));
+    const ipa = [...r.us.matchAll(/\/([^/]+)\//g)].map(m=>m[1]);
+    assert.deepEqual([w.ipa,...w.alt].slice(0,ipa.length),ipa);
     assert.equal(w.cn, [...new Set(r.senses.map((s) => s.zh.trim()).filter(Boolean))].join('；'));
     assert.equal(w.starter, r.cefr === 'A1');
     for (const field of ['rank', 'sy', 'mo', 'ph', 'glossSource']) assert.ok(!(field in w));
@@ -57,11 +61,12 @@ test('both artifacts retain attribution, changes, version, and license notices',
   for (const html of [site, standalone]) {
     assert.ok(html.includes('v' + JSON.parse(read('package.json')).version));
     assert.ok(html.includes(read('LICENSE')));
+    assert.ok(html.includes(read('data/cmudict/LICENSE')));
     assert.ok(html.includes('自编教学内容 © 2026'));
     assert.ok(html.includes('github.com/gagayu110/gagayu-english-lab/blob/main/CONTENT_LICENSE.md'));
     assert.doesNotMatch(html, /<script\s+src=|<img\b|<audio\b|@font-face|data:(image|audio)\//i);
   }
-  assert.equal(scripts.length, 10);
+  assert.equal(scripts.length, 11);
   for (const code of scripts) new vm.Script(code);
 });
 test('Chinese and normalized English lookup, including irregular inflections', () => {
@@ -94,4 +99,94 @@ test('local import rejects invalid packs, deduplicates words and bounds audio ID
   assert.equal(result.skipped, 2);
   assert.equal(result.words[0].atlasId, '');
   assert.equal(result.words[0].ipa, 'test');
+});
+test('Word Lens separates syllables, morphology, sounds and chunks without guessing a homograph', () => {
+  const index = lab.lexicon.create(words, lab.tenseData);
+  for (const [term, kind, text, ipa] of [
+    ['banana','sy','ba|na|na','bə|ˈnæ|nə'],
+    ['helpful','mo','help|ful','ˈhelp|fəl'],
+    ['ship','ph','sh|i|p','ʃ|ɪ|p'],
+    ['post office','ch','post|office','ˈpoʊst|ˌɑːfɪs'],
+  ]) {
+    const w = index.byWord.get(term);
+    assert.ok(index.stages(w).includes(kind), term);
+    assert.equal(w.lens[kind].map(x=>x[0].trim()).join('|'), text);
+    assert.equal(w.lens[kind].map(x=>x[1]).join('|'), ipa);
+  }
+  for (const term of ['read','wind','record','lead','present']) {
+    const w = index.byWord.get(term);
+    assert.ok(w.variants.length >= 2);
+    assert.deepEqual([...index.stages(w)], ['whole']);
+  }
+});
+
+test('every displayed state reconstructs its spelling and original phone/stress sequence', () => {
+  const report = JSON.parse(read('dist/lexicon-quality.json'));
+  assert.equal(report.total,words.length);
+  assert.equal(report.ipa,words.length);
+  assert.equal(report.chinese,words.length);
+  assert.equal(report.senses,13733+29);
+  assert.equal(report.counts.phrase,report.counts.ch);
+  assert.equal(report.counts.any + Object.keys(report.wholeOnly).length,words.length);
+  assert.equal(Object.keys(report.provenance).length,words.length);
+  assert.ok(report.counts.atlasAny>988);
+  assert.equal(hash(read('data/cmudict/cmudict.dict')),report.hashes.cmu['cmudict.dict']);
+  const counts = {sy:0, mo:0, ph:0, ch:0};
+  for (const w of words) {
+    const stages = lab.wordLens.stages(w);
+    assert.equal(stages.length,1+Object.keys(w.lens || {}).length,w.w);
+    for (const mode of stages.slice(1)) {
+      counts[mode]++;
+      const parts = w.lens[mode];
+      assert.equal(parts.map(p=>p[0]).join(''),w.w);
+      assert.equal(parts.map(p=>p[1]).join('').replace(/[ ∅]/g,''),w.ipa.replace(/ /g,''),w.w);
+      assert.ok(report.provenance[w.w][w.estimated.includes(mode)?'estimated':'annotated'].includes(mode));
+    }
+    if (!w.lens) assert.ok(report.wholeOnly[w.w]);
+  }
+  for (const mode in counts) assert.equal(counts[mode],report.counts[mode]);
+  const testWord = words.find(w=>w.w==='banana');
+  for (const broken of [
+    [['b','bə'],['na','ˈnæ'],['na','nə']],
+    [['ba','bə'],['na','næ'],['na','nə']],
+    [['ba','ˈbə'],['na','næ'],['na','nə']],
+    [['ba','bə'],['na','ˈneɪ'],['na','nə']],
+    [['ba','bə'],['na','ˈnænə'],['na','∅']],
+  ]) assert.equal(lab.wordLens.valid(testWord,'sy',broken),false);
+  assert.equal(lab.wordLens.valid({w:'toy',ipa:'tɔɪ'},'ph',[['to','tɔ'],['y','ɪ']]),false);
+  assert.equal(lab.wordLens.valid({w:'chin',ipa:'tʃɪn'},'ph',[['c','t'],['hin','ʃɪn']]),false);
+  assert.deepEqual(words.find(w=>w.w==='quickly').lens.sy.map(p=>p[0]),['quick','ly']);
+  assert.deepEqual(words.find(w=>w.w==='teacher').lens.mo.map(p=>p[0]),['teach','er']);
+  assert.deepEqual(words.find(w=>w.w==='teacher').lens.sy.map(p=>p[0]),['tea','cher']);
+  assert.deepEqual(words.find(w=>w.w==='make').lens.ph.at(-1),['e','∅']);
+});
+
+test('normalized forms, irregular verbs and phrases share a single index', () => {
+  const idx=lab.lexicon.create(words,lab.tenseData);
+  assert.equal(idx.byWord.size,words.length);
+  for (const [word] of lab.tenseData) assert.ok(idx.byWord.has(word),word);
+  for (const [q,term] of [['went','go'],['did','do'],['worked','work'],['mice','mouse'],
+    ['take   off','take off'],['took off','take off'],['ＫＥＥＰ an EYE on','keep an eye on'],
+    ['铅','lead'],['happier','happy'],['studied','study'],['apples','apple']])
+    assert.equal(idx.search(q)[0].w,term,q);
+});
+
+test('same-spelling imports add readings and senses without replacing trusted fields', () => {
+  const first = {w:'LIBRARY', us:'/ˈlaɪbreri/', senses:[{pos:'n.',zh:'合成新义',en:'new'}]};
+  const second = {...first,w:' ＬＩＢＲＡＲＹ ',us:'/laɪˈbreri/',senses:[{pos:'v.',zh:'本机动词'}]};
+  const pack=lab.atlas.convert([first, second, first]);
+  assert.equal(pack.words.length,1);
+  assert.equal(pack.skipped,1);
+  const original=words[0];
+  const results=lab.atlas.merge(words,pack.words);
+  const merged=results[0];
+  assert.equal(results.length,words.length);
+  assert.equal(merged.ipa,original.ipa);
+  assert.equal(merged.atlasId,original.atlasId);
+  assert.deepEqual(merged.lens,original.lens);
+  assert.equal(original.alt.length,0);
+  assert.ok(merged.alt.includes('laɪˈbreri'));
+  assert.equal(merged.senses.find(s=>s.pos==='v.').pronunciations[0],'laɪˈbreri');
+  assert.equal(lab.lexicon.create(results,lab.tenseData).search('本机动词')[0].w,'library');
+  assert.equal(lab.atlas.merge(results,pack.words)[0].cn,merged.cn);
 });

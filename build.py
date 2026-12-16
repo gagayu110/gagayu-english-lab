@@ -1,5 +1,6 @@
-"""Build the 0.0.3 static site and offline copy using only the pinned Word Atlas export."""
+"""Build the 0.0.4 Web and offline editions from pinned sources and original lessons."""
 import base64
+import word_lens as lens
 import hashlib
 import json
 import re
@@ -25,7 +26,7 @@ Source: https://github.com/designfuchen/word-atlas/tree/{REF}/data
 Changes: selected and reordered fields, localized topics, formatted IPA,
 grouped A1 entries and separated the index from the details. */
 """
-MODULES = ['scenarios', 'speech', 'tense-engine', 'tenses', 'lexicon', 'comparisons', 'atlas', 'app']
+MODULES = ['scenarios', 'speech', 'tense-engine', 'tenses', 'word-lens', 'lexicon', 'comparisons', 'atlas', 'app']
 
 
 def read(name):
@@ -77,13 +78,85 @@ def split_rows(rows):
     return words, details
 
 
+def compile_words():
+    rows = verified_atlas()
+    words, details = split_rows(rows)
+    for name, ipa, pos, zh, en, ex, ec, phrase, translation in lens.table('lessons'):
+        words.append(dict(w=name, ipa=ipa, cn=zh, pos=pos, source='gagayu',
+                          topic='日常', complete=True, alt=[], ex=ex, ec=ec,
+                          senses=[dict(pos=pos, zh=zh, en=en, source='gagayu')],
+                          examples=[dict(en=ex, zh=ec)], definition=en, coll=[[phrase, translation]]))
+    report, cmu_license = lens.compile_lens(words, details)
+    sources = {
+        'atlas': dict(name='Word Atlas contributors', revision=REF, license='CC BY 4.0',
+                      status='pinned, AI-generated', url=f'https://github.com/designfuchen/word-atlas/tree/{REF}'),
+        'gagayu': dict(name='Gagayu English Lab', revision='0.0.4', license='CC BY 4.0',
+                       status='authored, machine-checked', url='https://github.com/gagayu110/gagayu-english-lab'),
+        'cmu': dict(name='CMUdict', revision=lens.CMU_REF, license='Carnegie Mellon University LICENSE',
+                    status='pinned, pronunciation evidence', url=f'https://github.com/cmusphinx/cmudict/tree/{lens.CMU_REF}'),
+        'local': dict(name='Local pack', license='private, not redistributed', status='unreviewed'),
+    }
+    report.update(sources=sources, cmuNotice=cmu_license, hashes={'atlas':SHA256, 'cmu':lens.CMU_FILES},
+                  atlas=len(rows), a1=sum(w.get('starter',False) for w in words),
+                  senses=sum(len(r['senses']) for r in rows)+len(words)-len(rows),
+                  collocations=sum(len(r['col']) for r in rows)+len(words)-len(rows),
+                  distinctCollocations=len({lens.key(c[0]) for d in details for c in d[2]} |
+                                           {lens.key(c[0]) for w in words for c in w['coll']}),
+                  version='0.0.4', humanReviewed=0,
+                  fieldPolicy={'default':'base and record', 'readings':'per variant source, labels by gagayu',
+                               'annotated':'gagayu + base IPA, checked against whole',
+                               'estimated':'gagayu rules + base IPA, CMU where matched, not human reviewed',
+                               'cmuMatch':'zero-based candidate indices at pinned CMUdict revision'})
+    return words, details, report, cmu_license
+
+
+def summary(r):
+    c, n = r['counts'], r['total']
+    lines = [
+        '# Gagayu Lexicon · v' + r['version'] + ' 词库质量报告', '',
+        f"内置词头 **{n:,}** 个，含词光 {r['atlas']:,} 个、自编补充 {n-r['atlas']} 个。"
+        f"共有 {r['senses']:,} 个义项、{r['collocations']:,} 条搭配记录，按英文去重后有 {r['distinctCollocations']:,} 个搭配。",
+        f"中文释义 {r['chinese']:,} 条（{100*r['chinese']/n:.2f}%），美式音标 {r['ipa']:,} 条（{100*r['ipa']/n:.2f}%）。"
+        "按字段是否存在统计，未逐条人工审校。", '',
+        f"**可分切 {c['any']:,} 条（{r['coveragePct']['any']:.2f}%）**，保留整词 {len(r['wholeOnly']):,} 条。"
+        f"词光原有词头覆盖 {c['atlasAny']:,} / {r['atlas']:,}，A1 覆盖 {c['a1Any']} / {r['a1']}。", '',
+        '| 模式 | 可显示 | 专门标注 | 自动推算 | 占全部词头 |',
+        '| --- | ---: | ---: | ---: | ---: |',
+    ]
+    for k,name in [('sy','音节'),('mo','构词'),('ph','自然拼读'),('ch','语块')]:
+        lines.append(f"| {name} | {c[k]:,} | {c[k+'Annotated']:,} | {c[k+'Estimated']:,} | {r['coveragePct'][k]:.2f}% |")
+    lines += [
+        '', '同一词可有多种分切。拼写、音素顺序和重音经程序检查，专门标注含 AI 辅助创作，自动推算已在界面注明。', '',
+        '## 读音与回退', '',
+        f"按现有证据分为单音节 {c['monosyllable']:,}、多音节 {c['polysyllable']:,}、短语及连字符语块 {c['phrase']}、未定 {c['unresolved']:,}。",
+        f"CMUdict 词头匹配 {c['cmuHeadwords']:,} 个，读音与重音比对通过 {c['cmuAligned']:,} 个。"
+        f"有多个 CMUdict 候选的词头 {sum(x['candidates']>1 for x in r['alternativeReadings'].values()):,} 个，"
+        f"单列语境及读音的词头 {c['labelledReadings']} 个。候选包含同一词义的读音变体。", '',
+        '| 仅显示整词的主要原因 | 条数 |', '| --- | ---: |',
+    ]
+    labels = {'pronunciation-or-stress-mismatch':'读音或重音尚未一致',
+              'no-unique-grapheme-alignment':'缺少唯一的字母与音素对齐',
+              'requires-context':'多读音需要语境', 'uncertain-boundary':'边界未定或无适用分切',
+              'no-cmu-entry':'没有匹配的候选读音','special-spelling-or-IPA':'特殊拼写或音标',
+              'phrase-alignment':'语块无法对齐'}
+    lines.extend(f"| {labels[k]} | {v:,} |" for k,v in r['missingReasons'].items())
+    lines += ['', '逐词明细见同批 lexicon-quality.json 的 wholeOnly、unresolved、alternativeReadings 与 provenance。统计不含个人导入及学习记录。', '',
+              '## 数据与许可', '',
+              '- [Word Atlas contributors](%s) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。选取并整理词条、读音、义项、分切和统计。' % r['sources']['atlas']['url'],
+              '- [Gagayu English Lab](https://github.com/gagayu110/gagayu-english-lab) · 自编材料 CC BY 4.0，程序 MIT。',
+              '- [Carnegie Mellon University · CMUdict](%s) · 发音与重音核对。完整条款如下。' % r['sources']['cmu']['url'],
+              '', '~~~', r['cmuNotice'].strip(), '~~~', '']
+    return '\n'.join(lines)
+
+
 def main():
-    words, details = split_rows(verified_atlas())
+    words, details, report, cmu_license = compile_words()
     template = read('index.html')
-    if template.count('<!-- SCRIPTS -->') != 1 or REF not in template:
+    if template.count('<!-- SCRIPTS -->') != 1 or REF not in template or template.count('<!-- CMU LICENSE -->') != 1:
         raise ValueError('Missing script marker or source attribution')
+    template = template.replace('<!-- CMU LICENSE -->', cmu_license)
     legal = '/*\n' + (ROOT / 'LICENSE').read_text(encoding='utf-8') + '*/\n'
-    initial = legal + NOTICE + 'window.Gagayu = {};\nGagayu.words=' + compact(words) + ';\n'
+    initial = legal + NOTICE + 'window.Gagayu = {sources:' + compact(report['sources']) + '};\nGagayu.words=' + compact(words) + ';\n'
     detail = NOTICE + 'Gagayu.enrich(' + compact(details) + ');\n'
     blob = detail.encode()
     name = 'atlas-' + hashlib.sha256(blob).hexdigest()[:14] + '.js'
@@ -98,11 +171,14 @@ def main():
     SITE.mkdir(parents=True, exist_ok=True)
     (SITE / name).write_bytes(blob)
     (SITE / 'index.html').write_bytes(page(loader))
-    (OUT / 'Gagayu-English-Lab-0.0.3.html').write_bytes(page(detail))
+    (OUT / 'Gagayu-English-Lab-0.0.4.html').write_bytes(page(detail))
     for f in SITE.glob('atlas-*.js'):
         if f.name != name and re.fullmatch('atlas-[0-9a-f]{14}.js', f.name) and f.read_bytes().startswith(NOTICE.encode()):
             f.unlink()
-    print(f'0.0.3 · {len(words):,} words · dist/web/index.html + {name} · standalone HTML')
+    (OUT / 'lexicon-quality.md').write_text(summary(report), encoding='utf-8')
+    (OUT / 'lexicon-quality.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print('Word Lens:', report['coveragePct'], '· dist/lexicon-quality.json')
+    print(f'0.0.4 · {len(words):,} words · dist/web/index.html + {name} · standalone HTML')
 
 
 if __name__ == '__main__':

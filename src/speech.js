@@ -27,7 +27,7 @@
       const o = new Option(v.name + (femaleRank(v) < 20 ? '（常见女性音色）' : ''), i);
       o.dataset.uri = v.voiceURI;
       $('voice').add(o);
-      if (old === v.voiceURI) o.selected = true;
+      if (old && old === v.voiceURI) o.selected = true;
     });
   }
   if (window.speechSynthesis) {

@@ -10,7 +10,7 @@ const flags = [
   '--disable-renderer-backgrounding',
 ];
 const site = path.resolve(__dirname, '../dist/web');
-const standalone = path.join(site, '../Gagayu-English-Lab-0.0.3.html');
+const standalone = path.join(site, '../Gagayu-English-Lab-0.0.4.html');
 const asset = fs.readdirSync(site).find((n) => n.endsWith('.js'));
 const key = 'gagayu-english-lab6-progress';
 const html = fs.readFileSync(site + '/index.html'),
@@ -125,8 +125,8 @@ async function main() {
         document.querySelector('#vLens .letters').textContent,
       ];
     });
-    assert.deepEqual(summary, [7298, 7298, 7298, 7298, 0, 7298, 7298, 0, 16, 4, 'library']);
-    ok('7,298 unique built-in records, each has senses, examples and collocations');
+    assert.deepEqual(summary, [7327, 7327, 7298, 7298, 0, 7327, 7327, 0, 16, 4, 'library']);
+    ok('7,327 unique built-in records, each has senses, examples and collocations');
     await find(p, 'hello');
     assert.equal(await word(p), 'hello');
     assert.equal(await p.locator('#vNext').isEnabled(), true);
@@ -217,7 +217,7 @@ async function main() {
     assert.equal(await val(p, 'vMode'), 'new');
     ok('out-of-range lookup returns to original course and topic');
     await p.click('#tabMe');
-    assert.match(await info(p, 'mCounts'), /7,298/);
+    assert.match(await info(p, 'mCounts'), /7,327/);
     await p.click('#studyAtlas');
     assert.equal(await val(p, 'vMode'), 'atlas');
     assert.equal(await info(p, 'vCount'), '7,298 个词');
@@ -337,21 +337,26 @@ async function main() {
       null,
       { polling: 25 },
     );
-    assert.match(await info(p, 'mCounts'), /7,299/);
+    assert.match(await info(p, 'mCounts'), /7,328/);
     await p.reload();
     await ready(p);
     await p.waitForFunction(
-      () => document.querySelector('#mCounts').textContent.includes('7,299'),
+      () => document.querySelector('#mCounts').textContent.includes('7,328'),
       null,
       { polling: 30 },
     );
+    await find(p,'library');
+    assert.match(await info(p,'vMeaning'),/图书馆/);
+    assert.match(await info(p,'vMeaning'),/自选词/);
+    assert.match(await info(p,'vAlt'),/tɛst/);
+    assert.equal(await p.locator('#vLens .sound').innerText(),'/ˈlaɪbreri/');
     await find(p, 'testwordnew');
     assert.equal(await info(p, 'vMeaning'), '自选词');
     await p.click('#tabMe');
     await p.click('#customLexicon summary');
     await p.click('#atlasReset');
     await p.waitForFunction(
-      () => document.querySelector('#mCounts').textContent.includes('7,298'),
+      () => document.querySelector('#mCounts').textContent.includes('7,327'),
       null,
       { polling: 25 },
     );
@@ -384,7 +389,7 @@ async function main() {
     );
     const imported = await db(p);
     assert.equal(imported.drink.grade, 'known');
-    assert.equal(imported.unknownword, undefined);
+    assert.equal(imported.unknownword.star, true);
     const [download] = await Promise.all([p.waitForEvent('download'), p.click('#vExport')]);
     const snapshot = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
     assert.equal(snapshot.version, 1);
@@ -424,6 +429,96 @@ async function main() {
       await p.close();
     }
     ok('64 mobile/tablet/desktop + dark mode layout checks');
+    const speech = async (page) => page.addInitScript(() => {
+      window.calls = [];
+      const voices = [
+        { name:'Default', lang:'en-US' }, { name:'Samantha', lang:'en-US' },
+        { name:'Ava', lang:'en-GB' },
+      ];
+      Object.defineProperty(window,'speechSynthesis',{value:{
+        getVoices:()=>voices, addEventListener() {}, cancel() {},
+        speak(u) {
+          calls.push([u.text,u.voice?.name,u.rate,u.lang]);
+          u.onstart(); u.onend();
+        },
+      }});
+      Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class {
+        constructor(text) { this.text=text; }
+      }});
+    });
+    p = await fixture(br);
+    await speech(p);
+    await p.reload();
+    await ready(p);
+    for (const [term,expected] of [
+      ['banana',['ba','na','na']], ['ship',['sh','i','p']],
+      ['post office',['post ','office']], ['keep an eye on',['keep ','an eye ','on']],
+      ['quickly',['quick','ly']], ['make',['m','a','k','e']],
+      ['read',['read']], ['present',['present']], ['lead',['lead']],
+    ]) {
+      await find(p,term);
+      await p.evaluate(()=>window.calls=[]);
+      await p.click('#vLens');
+      assert.deepEqual(await p.locator('#vLens .letters').allTextContents(),expected,term);
+      assert.equal(await p.locator('#vLens .sound').count(),expected.length);
+      assert.deepEqual(await p.evaluate(()=>window.calls),[[term,'Samantha',1,'en-US']]);
+      if (term === 'quickly') assert.match(await info(p,'vStage'),/自动推算/);
+      if (term === 'read') assert.match(await info(p,'vAlt'),/过去分词/);
+      if (term === 'banana') {
+        assert.deepEqual(await p.locator('#vLens .sound').allTextContents(),['/bə/','/ˈnæ/','/nə/']);
+        assert.equal(await p.locator('.stress .letters').innerText(),'na');
+      }
+    }
+    await find(p,'helpful');
+    await p.evaluate(()=>window.calls=[]);
+    for (const [press,pattern] of [['Enter',/Syllables/],['Space',/Morphology/],['Enter',/完整单词/]]) {
+      await p.press('#vLens',press);
+      assert.match(await info(p,'vStage'),pattern);
+      assert.equal(await p.evaluate(()=>document.activeElement.id),'vLens');
+    }
+    assert.equal(await p.evaluate(()=>window.calls.length),3);
+    assert.equal(await p.locator('#vDots button').count(),0);
+    ok('lens cycle, no spurious states, IPA, stress, keyboard and one complete utterance per action');
+    for (const [q,target] of [['公共图书馆','library'],['public library','library'],['went','go'],
+      ['post    office','post office'],['took off','take off']]) {
+      await find(p,q);
+      assert.equal((await word(p)).toLowerCase(),target,q);
+    }
+    await find(p,'留意');
+    const idiom = p.locator('[data-result]').filter({hasText:'keep an eye on'});
+    assert.equal(await idiom.count(),1);
+    await idiom.click();
+    assert.equal(await word(p),'keep an eye on');
+    await p.close();
+    ok('Chinese and English collocations, phrases and verb aliases');
+
+    let unblock;
+    const waiting = new Promise(resolve => {unblock = resolve;});
+    p = await fixture(br,{delay:waiting});
+    await find(p,'banana');
+    await p.click('#vLens');
+    assert.match(await info(p,'vStage'),/Syllables/);
+    unblock();
+    await ready(p);
+    assert.match(await info(p,'vStage'),/Syllables/);
+    await p.click('#vNext');
+    assert.equal(await val(p,'vSearch'),'');
+    await p.close();
+    ok('a late detail pack preserves a split card and lesson');
+
+    p = await fixture(br,{standalone:true,dark:true});
+    await p.setViewportSize({width:320,height:710});
+    for(const term of ['teacher','communication','keep an eye on','international','photography']) {
+      await find(p,term);
+      await p.click('#vLens');
+      assert.equal(await word(p),term);
+      assert.ok((await p.locator('#vLens .letters').count()) > 1,term);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+      if (process.env.GAGAYU_PREVIEW && ['teacher','communication','keep an eye on'].includes(term))
+        await p.locator('.vword').screenshot({path:path.join(process.env.GAGAYU_PREVIEW,term+'.png')});
+    }
+    await p.close();
+    ok('offline phone layout, long words and idioms');
     const fail = { block: true };
     p = await fixture(br, fail);
     await find(p, 'unaccommodating');
