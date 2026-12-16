@@ -11,6 +11,15 @@
     begin: 'began begun', fall: 'fell fallen', leave: 'left', pay: 'paid', sell: 'sold',
     choose: 'chose chosen', break: 'broke broken', draw: 'drew drawn', win: 'won',
   };
+  // A one-character gloss can refer to both sides of the same sentence.
+  const pronouns = new Map(Object.entries({
+    我: ['i', 'me'], 你: ['you'], 他: ['he', 'him'], 她: ['she', 'her'], 它: ['it'],
+    我们: ['we', 'us'], 你们: ['you'], 他们: ['they', 'them'], 她们: ['they', 'them'],
+    它们: ['they', 'them'], 我的: ['my', 'mine'], 你的: ['your', 'yours'],
+    你们的: ['your', 'yours'], 他的: ['his'], 她的: ['her', 'hers'], 它的: ['its'],
+    我们的: ['our', 'ours'], 他们的: ['their', 'theirs'], 她们的: ['their', 'theirs'],
+    它们的: ['their', 'theirs'],
+  }));
   function create(words, verbs) {
     const byWord = new Map(words.map((w) => [normalize(w.w), w]));
     const forms = new Map();
@@ -25,6 +34,7 @@
     const indexed = words.map((w) => ({
       w,
       key: normalize(w.w),
+      expanded: (w.expansions || []).map(normalize),
       meanings: normalize(w.cn).split(/[；;、]/).map((s) => s.trim()),
       pairs: (w.coll || []).flat().map(normalize),
       text: normalize([
@@ -33,9 +43,11 @@
         ...(w.senses || []).flatMap((s) => [s.en, s.zh]), ...(w.variants || []).map((v) => v.cn),
       ].join(' ')),
     }));
-    function search(input) {
+    function lookup(input) {
       const q = normalize(input);
-      if (!q) return words.slice();
+      const labels = new Map();
+      if (!q) return { items: words.slice(), labels };
+      const priority = pronouns.get(q) || [];
       const lemmas = new Set(forms.get(q) || []);
       const [head, ...tail] = q.split(' ');
       const add = (root, re) => {
@@ -58,18 +70,28 @@
           if (root.length > 2 && root.at(-1) === root.at(-2)) add(root.slice(0,-1),pos);
         }
       }
-      const buckets = Array.from({length: 9}, () => []);
+      // Keep an exact answer separate from suggestions and incidental matches.
+      // Scanning examples for a single letter makes almost every card a hit.
+      const initial = /^[a-z]$/.test(q);
+      const names = ['词头', '代词', '代词', '缩写', '词形', '释义', '搭配', '前缀', '释义', '拼写', '搭配', '正文'];
+      const buckets = names.map(() => []);
       for (const e of indexed) {
-        const rank = e.key === q ? 0 : lemmas.has(e.key) ? 1 :
-          e.meanings.includes(q) ? 2 : e.pairs.includes(q) ? 3 :
-          e.key.startsWith(q) ? 4 : e.meanings.some((s) => s.includes(q)) ? 5 :
-          e.key.includes(q) ? 6 : e.pairs.some((s) => s.includes(q)) ? 7 :
-          e.text.includes(q) ? 8 : -1;
-        if (rank >= 0) buckets[rank].push(e.w);
+        const preferred = priority.indexOf(e.key);
+        const rank = e.key === q ? 0 : preferred !== -1 ? 1 + preferred :
+          e.expanded.includes(q) ? 3 : lemmas.has(e.key) ? 4 :
+          e.meanings.includes(q) ? 5 : e.pairs.includes(q) ? 6 :
+          e.key.startsWith(q) ? 7 : initial ? -1 :
+          e.meanings.some((s) => s.includes(q)) ? 8 :
+          e.key.includes(q) ? 9 : e.pairs.some((s) => s.includes(q)) ? 10 :
+          e.text.includes(q) ? 11 : -1;
+        if (rank >= 0) {
+          labels.set(e.w, names[rank]);
+          buckets[rank].push(e.w);
+        }
       }
-      return buckets.flat();
+      return { items: buckets.flat(), labels };
     }
-    return { byWord, search, stages: Gagayu.wordLens.stages };
+    return { byWord, lookup, search: (q) => lookup(q).items, stages: Gagayu.wordLens.stages };
   }
   Gagayu.lexicon = { create, normalize };
 })();

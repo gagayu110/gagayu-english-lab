@@ -130,8 +130,14 @@
     } else launch();
   }
 
+  // Samantha may spell an isolated capital as "capital I". Sentence punctuation
+  // only belongs on the spoken, stand-alone pronoun, never on surrounding text.
+  function headwordText(word) {
+    return word.source === 'gagayu' && word.w === 'I' ? 'I.' : word.w;
+  }
   Object.assign(Gagayu, {
     speech: {
+      headwordText,
       speak,
       stopSpeech,
       loadVoices,

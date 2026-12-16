@@ -43,6 +43,7 @@
   let list = [],
     index = 0,
     stage = 0,
+    expansionChoice = null,
     hiddenMeaning = false,
     activeTab = 'vocab';
   let current = null;
@@ -96,7 +97,10 @@
     if (Gagayu.speech.active) stopSpeech();
     stopOnline();
     if (tab === 'review') renderReview();
-    if (tab === 'me') renderCounts();
+    if (tab === 'me') {
+      renderCounts();
+      notes.catalog(hiddenMeaning || el('vHide').checked);
+    }
     if (changed && !document.body.dataset.focus) window.scrollTo(0, 0);
   }
   buttons.forEach((b, i) => {
@@ -150,6 +154,7 @@
   };
   // The deck retains the user's course and cursor throughout a lookup.
   // Only result chips/arrow-up/arrow-down traverse search matches.
+  let matchLabels = new Map();
   let deck = [],
     cursor = 0,
     query = '',
@@ -190,6 +195,7 @@
   }
   function resetFlip() {
     stage = 0;
+    expansionChoice = null;
     hiddenMeaning = el('vHide').checked;
   }
   function clampIndex(n, values) {
@@ -213,7 +219,7 @@
     resetFlip();
     renderWord();
   }
-  function lookup(q, retain = false) {
+  function lookup(q, retain = false, concealed) {
     clearTimeout(typingTimer);
     q = q.trim();
     if (!q) {
@@ -223,7 +229,9 @@
     const same = retain && q === query;
     const prev = same ? current?.w : null;
     query = q;
-    list = lex.search(query);
+    const matches = lex.lookup(query);
+    list = matches.items;
+    matchLabels = matches.labels;
     index = prev
       ? Math.max(
           0,
@@ -232,9 +240,10 @@
       : 0;
     matchedPage = Math.floor(index / PAGE);
     if (!same) {
-      chosen = list.length > 0 && norm(list[0].w) === norm(q);
+      chosen = ['词头','词形','缩写','代词'].includes(matchLabels.get(list[0]));
       stopCard();
       resetFlip();
+      if (concealed != null) hiddenMeaning = concealed;
     }
     renderWord();
   }
@@ -296,8 +305,9 @@
     const start = matchedPage * PAGE;
     list.slice(start, start + PAGE).forEach((w, offset) => {
       const i = start + offset;
-      const text = w.w + (!el('vHide').checked && w.cn ? ' · ' + w.cn.split('；')[0] : '');
+      const text = w.w + (!hiddenMeaning && w.cn ? ' · ' + w.cn.split('；')[0] : '');
       const b = make('button', text);
+      b.append(make('small',matchLabels.get(w),'resultKind'));
       b.dataset.result = String(i);
       b.setAttribute('aria-current', String(i === index));
       b.onclick = () => resultAt(i, true);
@@ -360,13 +370,11 @@
     else if (removes && before >= 0) showDeck(before);
     else showDeck(cursor);
   }
-  function jump(word) {
-    setTab('vocab');
+  function jump(word, concealed) {
+    if (activeTab !== 'vocab') setTab('vocab');
     searchBox.value = word;
-    lookup(word);
-    const found = list.findIndex((w) => norm(w.w) === norm(word));
-    if (found >= 0) resultAt(found, true);
-    if (window.scrollY > 80) window.scrollTo(0, 0);
+    lookup(word, false, concealed);
+    if (concealed == null && window.scrollY > 80) window.scrollTo(0, 0);
   }
   function renderLens() {
     if (!current) return;
@@ -376,6 +384,7 @@
     const k = ss[stage],
       lens = el('vLens');
     lens.replaceChildren();
+    lens.dataset.size = w.w.length > 13 ? 'long' : w.w.length > 8 ? 'medium' : 'short';
     lens.classList.toggle('split', k !== 'whole');
     const estimated = w.estimated?.includes(k);
     el('vStage').textContent = title[k] + (estimated ? ' · 自动推算' : '');
@@ -410,19 +419,54 @@
     lens.setAttribute('aria-label', title[k] + (estimated ? '，自动推算' : '') + '，点击朗读 ' + w.w + (ss.length > 1 ? '，切换至' + title[ss[(stage+1)%ss.length]] : ''));
     lens.title = '点击朗读 · ' + (Number(el('rate').value) === 1 ? '1.0' : el('rate').value) + '×';
   }
+  function exampleIndex(w) {
+    if (expansionChoice?.word === w.w) return expansionChoice.index;
+    return Math.max(0, w.expansions?.findIndex(full => norm(full) === norm(query)) ?? 0);
+  }
+  function example() {
+    if (!current) return '';
+    return practice.example() || current.examples?.[exampleIndex(current)]?.en || current.ex;
+  }
   function renderMeaning() {
     if (!current) return;
     el('vMeaning').textContent = hiddenMeaning ? '点击显示释义' : current.cn || '中文释义待补充';
-    el('vEc').textContent = hiddenMeaning ? '' : current.ec || '';
+    const i = exampleIndex(current);
+    el('vEc').textContent = hiddenMeaning ? '' : current.examples?.[i]?.zh || current.ec || '';
+    const expanded = el('vExpansion');
+    expanded.hidden = !current.expansions || hiddenMeaning;
+    expanded.textContent = '';
+    if (!expanded.hidden) {
+      for (const [j,full] of current.expansions.entries()) {
+        if (current.expansions.length === 1) expanded.textContent = '= ' + full;
+        else {
+          const b = make('button', full);
+          b.setAttribute('aria-pressed', i === j);
+          b.title = '查看 ' + full + ' 的例句';
+          b.onclick = () => {
+            // The example changes within this card, even if a local word pack
+            // also contains an entry with the exact spelling of the full form.
+            stopCard();
+            expansionChoice = {word:current.w, index:j};
+            renderWord();
+            el('vExpansion').children[j].focus({preventScroll:true});
+          };
+          expanded.append(b);
+        }
+      }
+    }
   }
   function renderProgress() {
     const vals = Object.keys(db).filter(k => byWord.has(k)).map(k => db[k]);
     const known = vals.filter((x) => x.grade === 'known').length,
       due = vals.filter((x) => x.due && x.due <= Date.now()).length;
     el('vProgress').textContent = '已掌握 ' + known + ' · 待复习 ' + due;
-    el('vCount').textContent = query
-      ? '匹配 ' + countLabel(list.length) + ' 个词'
-      : countLabel(deck.length) + ' 个词';
+    const label = matchLabels.get(list[index]);
+    let count = query ? '匹配 ' + countLabel(list.length) + ' 个词' : countLabel(deck.length) + ' 个词';
+    if (query && label && chosen) {
+      if (label === '词头' && list.length > 1) count = '精确匹配 · ' + list[index].w;
+      else if (label !== '词头') count = label + ' · ' + query + ' → ' + list[index].w;
+    }
+    el('vCount').textContent = count;
     const mode = el('vMode');
     el('scopeName').textContent =
       (mode.value === 'atlas' ? '词光' : mode.selectedOptions[0]?.textContent || '') +
@@ -435,6 +479,8 @@
     el('vEmpty').hidden = !!list.length;
     if (!list.length) {
       current = null;
+      notes.show('', true);
+      practice.show('', true);
       emptyState();
       return;
     }
@@ -448,6 +494,8 @@
     el('vStar').setAttribute('aria-pressed', String(!!rec(w).star));
     renderLens();
     renderMeaning();
+    practice.show(w.w,hiddenMeaning);
+    notes.show(w.w,hiddenMeaning);
     renderExtras(w);
     el('vColl').replaceChildren();
     el('vCollDetails').hidden = !w.coll.length;
@@ -462,8 +510,8 @@
       row.append(a, b);
       el('vColl').append(row);
     });
-    el('vExample').hidden = !w.ex;
-    el('vEx').textContent = w.ex || '';
+    el('vExample').hidden = !example();
+    el('vEx').textContent = example() || '';
     el('vEp').textContent = w.ep ? '/' + w.ep + '/' : '';
     el('vPending').hidden = !!w.complete;
     el('vPending').textContent = w.cn
@@ -501,7 +549,7 @@
     const ss = stages(current);
     stage = (stage + 1) % ss.length;
     renderLens();
-    playV(current.w, false);
+    playV(current.w, false, true);
   }
   el('vLens').onclick = advanceAndRead;
   el('vMeaning').onclick = () => {
@@ -563,8 +611,9 @@
     if (el('vMode').value === 'favorites') filter(false);
     else renderWord();
   };
-  function playV(txt, slow) {
+  function playV(txt, slow, headword = false) {
     if (!txt) return;
+    if (headword) txt = Gagayu.speech.headwordText(current);
     stopOnline();
     const rate = Number(el(slow ? 'slowRate' : 'rate').value),
       channel = slow ? 'slow' : 'normal';
@@ -606,15 +655,15 @@
   el('vEx').tabIndex = 0;
   el('vEx').setAttribute('role', 'button');
   el('vEx').setAttribute('aria-label', '朗读例句');
-  el('vEx').onclick = () => playV(current?.ex, false);
+  el('vEx').onclick = () => playV(example(), false);
   el('vEx').onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      playV(current?.ex, false);
+      playV(example(), false);
     }
   };
-  el('vExPlay').onclick = () => playV(current?.ex, false);
-  el('vExSlow').onclick = () => playV(current?.ex, true);
+  el('vExPlay').onclick = () => playV(example(), false);
+  el('vExSlow').onclick = () => playV(example(), true);
   function mirror() {
     for (const [a, b] of [
       ['voice', 'vVoice'],
@@ -660,6 +709,7 @@
   el('vHide').onchange = () => {
     hiddenMeaning = el('vHide').checked;
     renderWord();
+    if (activeTab === 'me') notes.catalog(hiddenMeaning);
   };
   el('vToTense').onclick = () => {
     if (Gagayu.tenseUI.selectVerb(current?.w.toLowerCase())) setTab('tense');
@@ -681,9 +731,11 @@
       }),
   );
   el('vExport').onclick = () => {
+    const discoveries = notes.snapshot();
+    const backup = discoveries.length ? {version:2, progress:db, discoveries} : {version:1, progress:db};
     const a = document.createElement('a'),
       url = URL.createObjectURL(
-        new Blob([JSON.stringify({ version: 1, progress: db }, null, 2)], { type: 'application/json' }),
+        new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }),
       );
     a.href = url;
     a.download = 'Gagayu-English-Lab-progress.json';
@@ -695,10 +747,11 @@
     const f = el('vImport').files[0];
     if (!f) return;
     try {
-      if (f.size > 3000000) throw Error();
+      if (f.size > 16 * 1024 * 1024) throw Error();
       const x = JSON.parse(await f.text());
-      if (x.version !== 1 || !x.progress || typeof x.progress !== 'object' || Array.isArray(x.progress))
+      if (![1,2].includes(x.version) || !x.progress || typeof x.progress !== 'object' || Array.isArray(x.progress))
         throw Error();
+      const savedNotes = x.version === 1 || notes.restore(x.discoveries);
       for (const [name, r] of Object.entries(x.progress)) {
         const key = norm(name);
         if (!key || key.length > 120 || !r || typeof r !== 'object' || Array.isArray(r)) continue;
@@ -713,7 +766,7 @@
       }
       save();
       filter(false);
-      el('vStorage').textContent += ' 已导入记录。';
+      el('vStorage').textContent += ' 已导入记录。' + (!savedNotes ? ' 笔记仅在本页有效，请导出备份。' : '');
     } catch (e) {
       el('vStorage').textContent = '导入失败：请选择本实验室导出的 JSON 记录。';
     }
@@ -749,7 +802,7 @@
     }
     if (e.code === 'Space' && !document.activeElement?.closest('button,[role=button]')) {
       e.preventDefault();
-      playV(current?.w, false);
+      playV(current?.w, false, true);
     }
   });
   function renderExtras(w) {
@@ -771,12 +824,13 @@
         );
       }
       if (!w.senses?.length) d.append(make('p', w.definition));
-      if (w.examples?.length > 1)
-        for (const e of w.examples.slice(1)) {
-          const b = make('button', e.en, 'quiet');
-          b.onclick = () => playV(e.en, false);
-          d.append(b, make('p', hiddenMeaning ? '' : e.zh));
-        }
+      for (const [i,e] of (w.examples || []).entries()) {
+        if (e.en === example()) continue;
+        if (w.expansions?.[i]) d.append(make('p', w.expansions[i]));
+        const b = make('button', e.en, 'quiet');
+        b.onclick = () => playV(e.en, false);
+        d.append(b, make('p', hiddenMeaning ? '' : e.zh));
+      }
       if (w.uk) d.append(make('p', '英式音标 /' + w.uk + '/', 'muted'));
       for (const [label, items] of [
         ['近义词', w.syn],
@@ -801,7 +855,7 @@
     else if (w.source === 'local') def.append(make('small', '本机导入 · 待审校'));
     const ins = el('vInsight');
     ins.replaceChildren();
-    ins.hidden = hiddenMeaning || !(w.tip || w.atlasTip);
+    ins.hidden = hiddenMeaning || !!practice.example() || !(w.tip || w.atlasTip);
     if (!ins.hidden) {
       ins.className = 'insight';
       ins.append(
@@ -835,7 +889,7 @@
         row.append(
           b,
           make('small', byWord.get(e.w)?.ipa ? '/' + byWord.get(e.w).ipa + '/' : ''),
-          make('p', e.focus),
+          make('p', hiddenMeaning ? '' : e.focus),
         );
         const ex = make('button', e.ex, 'compareExample');
         ex.title = '点击朗读';
@@ -870,7 +924,7 @@
       root.append(make('p', '还没有收藏或到期词汇。探索时点击 ☆ 即可收藏。', 'muted'));
     for (const w of combined.slice(0, 100)) {
       const b = make('button');
-      b.append(make('span', w.w), make('small', w.cn || '释义待补充'));
+      b.append(make('span', w.w), make('small', el('vHide').checked ? '' : w.cn || '释义待补充'));
       b.onclick = () => begin(due.includes(w) ? 'review' : 'favorites', w.w);
       root.append(b);
     }
@@ -967,6 +1021,7 @@
     filter(false);
     renderCounts();
     if (activeTab === 'review') renderReview();
+    if (activeTab === 'me') notes.reconnect();
   }
   let importing = false;
   el('atlasPick').onclick = () => el('atlasFile').click();
@@ -1016,6 +1071,9 @@
   el('atlasAudio').onchange = () => {
     stopOnline();
   };
+  const notes = Gagayu.discoveries.mount(jump, key => byWord.has(key));
+  const practice = Gagayu.practice.mount(jump, playV);
+  Gagayu.updates.mount(jump);
   filter();
   setTab(document.body.dataset.focus ? 'tense' : 'vocab');
   renderCounts();

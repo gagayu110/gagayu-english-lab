@@ -147,7 +147,7 @@
       if (['normal', 'slow'].includes(cfg.channel)) {
         document.body.dataset.focus = cfg.channel;
         document.title =
-          (cfg.channel === 'normal' ? '正常朗读' : '慢速跟读') + ' · Gagayu English Lab 0.0.3';
+          (cfg.channel === 'normal' ? '正常朗读' : '慢速跟读') + ' · Gagayu English Lab v' + Gagayu.release.version;
         for (const id of settingIds) {
           if (id === 'scenario') loadScenarios();
           const value = cfg.values[id];

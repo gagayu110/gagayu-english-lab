@@ -1,0 +1,232 @@
+/* The build embeds this stylesheet in both the web and offline editions. */
+#version {
+  color:var(--accent); border:1px solid #45888440; background:var(--glass);
+  border-radius:20px; font-size:13px; font-weight:600; padding:7px 13px;
+}
+#version::after { content:' ⌄'; }
+#version[aria-expanded=true]::after { content:' ⌃'; }
+#updates {
+  border-radius:16px; margin-bottom:12px; padding:2px 6px 2px 12px;
+  background:linear-gradient(100deg,#62baa222,transparent),var(--glass);
+}
+.updateBar, #showUpdates, .lessonLinks, .exampleHead, .actionRow, .noteActions, #practiceOptions {
+  display:flex; align-items:center; gap:10px;
+}
+#showUpdates {
+  color:var(--ink); flex:1; background:none; border:0; box-shadow:none;
+  text-align:left; padding:7px 0; min-height:40px; font-size:14px; line-height:1.5;
+}
+#showUpdates b, #showUpdates::after { color:var(--accent); white-space:nowrap; }
+#showUpdates b::before { content:''; display:inline-block; width:7px; height:7px; vertical-align:2px; margin-right:7px; background:currentColor; border-radius:50%; }
+#showUpdates::after { content:'查看详情 ›'; font-size:13px; margin-left:auto; }
+#showUpdates[aria-expanded=true]::after { content:'收起 ⌃'; }
+#dismissUpdates { font-size:22px; line-height:1; color:var(--muted); width:40px; height:40px; flex-shrink:0; padding:0; }
+#dismissUpdates:hover, #version:hover { background:#6dada82b; }
+#updateItems { padding:0 12px 13px; }
+#updates ul, #meUpdateItems ul { margin:8px 0 14px; padding-left:18px; }
+#updates li, #meUpdateItems li { margin:5px 0; font-size:14px; }
+#updates li::marker, #meUpdateItems li::marker { color:var(--accent); }
+.lessonLinks { flex-wrap:wrap; gap:7px; }
+.lessonLinks button { color:var(--accent); font-weight:600; font-size:14px; min-height:40px; }
+.lessonLinks button::after { content:' ↗'; font-weight:400; }
+.resultKind { margin-left:6px; font-weight:450; font-size:11px; color:var(--muted); }
+#vCount, #vPos, #vStudy, #myNotes { overflow-wrap:anywhere; }
+#vStudy > *, #wordText, #wordFace, .vtop > *, .exampleHead h2 { min-width:0; }
+#vStudy { --wash:#4d938a14; }
+.vtop { gap:6px; }
+#vPos { flex:1; font-size:13px; }
+#pairWords {
+  display:flex; gap:3px; align-items:center; padding:3px; background:var(--wash); border-radius:13px;
+}
+#pairWords button, #vExpansion button {
+  color:var(--muted); font-size:16px; font-weight:520; padding:5px 12px; min-height:35px;
+  line-height:1.4; background:transparent; border:1px solid transparent; border-radius:10px;
+}
+#pairWords button[aria-pressed=true], #vExpansion button[aria-pressed=true] {
+  color:var(--accent); background:var(--glass); border-color:var(--line);
+  box-shadow:0 1px 5px #2d4e5320; font-weight:650;
+}
+#vExpansion { font-size:16px; color:var(--accent); margin:5px 0; }
+#vExpansion button { font-size:15px; min-height:38px; }
+#wordFace { margin:8px 0; }
+#wordFace:has(#relation:not([hidden])) {
+  display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:center; gap:10px;
+}
+#relation {
+  display:flex; gap:5px; align-items:center; justify-content:space-evenly;
+  padding:17px 8px; border-radius:18px; background:var(--wash);
+}
+.actor { font-size:19px; font-weight:620; text-align:center; color:var(--accent); line-height:1.4; }
+.actor small { display:block; font-size:13px; font-weight:450; color:var(--muted); padding-top:5px; }
+.bridge { flex:1; min-width:29px; max-width:64px; display:grid; justify-items:center; gap:6px; }
+.bridge svg { stroke:var(--ink); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; width:min(50px,100%); }
+.direction { height:2px; background:var(--accent); width:100%; position:relative; margin-bottom:5px; }
+.direction::after {
+  content:''; position:absolute; top:-3px; right:0; width:6px; height:6px;
+  border:solid var(--accent); border-width:2px 2px 0 0; transform:rotate(45deg);
+}
+#vLens { min-height:0; padding:9px 0 3px; }
+#vLens .lenspart { min-width:0; }
+#vLens:not(.split) .letters { font-size:clamp(42px,4.25vw,60px); letter-spacing:-.025em; }
+#vLens[data-size="medium"]:not(.split) .letters { font-size:clamp(32px,3.6vw,50px); }
+#vLens[data-size="long"]:not(.split) .letters { font-size:clamp(27px,2.6vw,38px); letter-spacing:-.035em; }
+#vLens.split { gap:4px 12px; }
+#vLens.split .letters { font-size:clamp(25px,2.6vw,36px); }
+#vLens .sound { font-size:17px; margin-top:3px; }
+#vLens[data-size=long].split .letters { font-size:26px; }
+#vLens[data-size=long].split .sound { font-size:14px; }
+#vMeaning { text-wrap:balance; }
+#vStudy #vToTense { margin-top:6px; }
+#vDots:empty, #vEp:empty, #vEc:empty, #practiceFeedback:empty,
+.actionRow:not(:has(button:not([hidden]))) { display:none; }
+#vStudy .vreview { margin:0; }
+.exampleHead { justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
+.exampleHead h2 { color:var(--accent); font-weight:600; font-size:16px; margin:0; }
+.exampleHead .vplay { flex-wrap:nowrap; margin:0; gap:5px; }
+.exampleHead button { min-height:39px; font-size:14px; padding:6px 12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#vEx { margin:9px 0; }
+#vEc { font-size:16px; }
+#pairExamples { display:grid; gap:8px; }
+#pairExamples .line {
+  display:grid; text-align:left; gap:5px; padding:13px 16px; background:none;
+  border:1px solid #779caa38; border-radius:15px; line-height:1.4;
+}
+#pairExamples .line:hover, #pairWords button:hover, #vExpansion button:hover { background:var(--wash); }
+#pairExamples .line[aria-pressed=true] { border:1px solid var(--accent); background:var(--wash); }
+.spoken { font-size:clamp(20px,1.85vw,26px); font-weight:500; letter-spacing:-.015em; }
+.spoken strong { color:var(--accent); font-weight:700; }
+.translation { color:var(--muted); font-size:15px; }
+#why { margin:5px 2px; line-height:1.65; }
+.actionRow { margin:15px 0 6px; justify-content:space-between; flex-wrap:wrap; }
+.actionRow button, #practiceOptions button { min-height:42px; font-size:14px; font-weight:550; }
+#noteToggle { display:flex; gap:6px; align-items:center; color:var(--accent); }
+#noteToggle svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; }
+#practicePanel, #notePanel { background:var(--wash); padding:15px; margin:14px 0; border-radius:16px; }
+#practicePrompt { margin:0 0 10px; }
+#practiceLine { font-size:20px; margin:10px 0; font-weight:570; }
+#practiceOptions button { flex:1; font-size:17px; }
+#practiceOptions button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+#practiceFeedback { margin:10px 0 0; color:var(--accent); }
+.noteEditor textarea, #findNote {
+  width:100%; resize:vertical; display:block; font:inherit; font-size:16px; padding:12px; line-height:1.5;
+  color:var(--ink); border:1px solid #7197a560; border-radius:11px; background:var(--glass); margin-bottom:8px;
+}
+#findNote { margin:12px 0 6px; }
+.noteEditor textarea::placeholder, #findNote::placeholder { color:var(--muted); }
+.noteActions { gap:6px; flex-wrap:wrap; }
+.noteActions > :first-child { margin-right:auto; }
+.noteActions button, #myNoteList > button { font-size:14px; padding:7px 10px; min-height:38px; }
+.noteActions .noteWord { font-size:17px; color:var(--accent); font-weight:600; }
+.noteActions small { color:var(--muted); }
+.discovery { margin-top:13px; padding-top:10px; border-top:1px solid #779caa38; }
+.discovery p { margin:5px 0; white-space:pre-wrap; }
+.noteWarning { color:#984713; }
+@media(prefers-color-scheme:dark) {
+  #vStudy { --wash:#75c3b91a; }
+  .noteWarning { color:#ffbf8e; }
+  #pairWords button[aria-pressed=true], #vExpansion button[aria-pressed=true] { background:#23454c; }
+}
+@media(min-width:900px) {
+  body:not([data-focus]) main {
+    display:grid; grid-template-columns: minmax(360px,40fr) minmax(0,60fr);
+    align-items:center; column-gap:clamp(22px,5vw,80px); padding:18px 28px 30px;
+  }
+  body:not([data-focus]) main:not(.isTense) { max-width:1240px; }
+  main > :not(.labnav,.apphead) { grid-column:1/-1; min-width:0; }
+  .apphead { margin-bottom:12px; gap:14px; justify-content:flex-start; }
+  .apphead h1 { font-size:clamp(24px,2.2vw,31px); }
+  .labnav { margin-bottom:12px; }
+  .vcontrols { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 24px; padding:12px 17px; }
+  .searchrow { grid-area:1 / 1 / 2 / 2; }
+  .vresults { grid-area:3 / 1 / 4 / -1; }
+  .searchfilters { grid-area:2 / 1 / 3 / 2; margin:0; align-self:center; }
+  .searchfilters[open] { grid-area:2 / 1 / 3 / -1; }
+  .lookupNote { grid-area:1 / 2 / 2 / 3; margin:0; gap:24px; }
+  .vmeta { grid-area:2 / 2 / 3 / 3; align-self:center; margin:0; gap:16px; max-width:340px; }
+  .searchfilters[open] + .vmeta { align-self:start; padding-top:3px; }
+  #vStudy {
+    display:grid; grid-template-columns:minmax(0,44fr) minmax(0,56fr);
+    grid-template-areas:"word context" "rating context" ". context";
+    grid-template-rows:auto auto 1fr; gap:14px 16px; align-items:start; margin-top:14px;
+  }
+  #vStudy .vword { grid-area:word; padding:14px 20px 16px; margin:0; }
+  #vStudy .vcontext { grid-area:context; padding:20px 24px; margin:0; }
+  #wordRating { grid-area:rating; }
+}
+@media(max-width:1100px) {
+  #wordFace:has(#relation:not([hidden])) { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:6px; }
+  #relation { padding:13px 6px; gap:4px; }
+  .actor { font-size:17px; }
+  .actor small { font-size:12px; }
+  #pairWords button { font-size:15px; padding:5px 9px; }
+  #vLens .sound { font-size:16px; }
+}
+@media(max-width:899px) {
+  body:not([data-focus]) main { padding:15px 12px 28px; }
+  .apphead, .labnav, #updates { margin-bottom:10px; }
+  #updates { padding:3px 2px 3px 10px; }
+  .updateBar { gap:3px; }
+  #showUpdates { font-size:13px; display:block; min-height:40px; padding:3px 0; }
+  #showUpdates b { margin-right:7px; }
+  #showUpdates b::before { width:6px; height:6px; margin-right:5px; }
+  #showUpdates::after { content:' ›'; font-size:16px; line-height:1; }
+  #showUpdates[aria-expanded=true]::after { content:' ⌃'; }
+  #vStudy .vreview { margin-top:12px; }
+  .vcontrols { padding:11px 12px; }
+  .searchfilters { margin-top:4px; }
+  .vmeta { margin-top:3px; }
+  .lookupNote { margin-top:2px; }
+  .vword .vnav { margin-top:8px; padding-top:8px; }
+  #wordFace { margin:4px 0; }
+  #vStudy #vToTense { margin-top:3px; min-height:36px; }
+  #vLens[data-size=long]:not(.split) .letters { font-size:clamp(26px,8vw,40px); }
+  #vLens:not(.split) .letters { font-size:clamp(38px,10vw,48px); }
+  .exampleHead { gap:6px; margin-bottom:9px; }
+  .exampleHead h2 { font-size:15px; }
+  .exampleHead button { padding:6px 9px; font-size:13px; }
+}
+@media(max-width:520px) {
+  .apphead h1 { margin:3px 0; }
+  .vcontrols { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding-block:10px; }
+  .searchrow, .vmeta, .vresults, .searchfilters[open] { grid-column:1/-1; }
+  .lookupNote { grid-area:2 / 2; gap:8px; }
+  .searchfilters:not([open]) { grid-area:2 / 1; min-width:0; overflow-wrap:anywhere; }
+  .vcontrols:has(.searchfilters[open]) .lookupNote { grid-column:1/-1; }
+  .vcontrols .vresults { grid-row:5; }
+  .vcontrols #lookupText { font-size:11px; }
+  .vcontrols:not(:has(.searchfilters[open])) #lookupText { display:none; }
+  .vmeta { margin-top:1px; }
+  #wordFace:has(#relation:not([hidden])) #vExpansion { display:none; }
+  #pairExamples .line { gap:3px; }
+  #vStudy .vnav { margin-top:5px; padding-top:7px; }
+  #version { padding:7px 10px; font-size:12px; }
+  #vPos { font-size:12px; }
+  #vLens { padding:6px 0 3px; }
+  #vLens .sound { font-size:15px; }
+  .vword #vMeaning { font-size:18px; }
+  #vStage, #vHint { font-size:11px; }
+  #vStudy .vword { margin:10px 0; padding:10px 12px; }
+  .vcontext { padding:13px; margin:10px 0; }
+  #pairExamples .line { padding:10px 12px; }
+  .actionRow { gap:5px; }
+  .actionRow button { padding:8px 10px; }
+  #notePanel, #practicePanel { padding:11px; }
+  .noteActions { gap:4px; }
+  .noteActions button { padding:7px; }
+  #wordFace:has(#relation:not([hidden])) .letters { font-size:clamp(30px,9vw,38px); }
+  #wordFace:has(#relation:not([hidden])) #vLens.split .letters { font-size:23px; }
+}
+@media(max-width:365px) {
+  .apphead h1 { font-size:19px; }
+  #vStudy .vword { padding-inline:9px; }
+  #vPos { font-size:11px; }
+  .actor { font-size:15px; }
+  .actor small { font-size:11px; }
+  #pairWords button { padding:5px 7px; }
+  #vLens[data-size=long]:not(.split) .letters { font-size:24px; }
+  #vLens .sound { font-size:13px; }
+  #vLens:not(.split) .letters { font-size:32px; }
+  #pairExamples .line { padding:10px; }
+  .noteActions small:not(:first-child) { font-size:11px; }
+  .actionRow button { padding:7px 8px; }
+}
