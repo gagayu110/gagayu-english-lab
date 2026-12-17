@@ -127,8 +127,8 @@ async function main() {
         document.querySelector('#vLens .letters').textContent,
       ];
     });
-    assert.deepEqual(summary, [7345, 7345, 7298, 7298, 0, 7345, 7345, 0, 16, 4, 'library']);
-    ok('7,345 unique built-in records, each has senses, examples and collocations');
+    assert.deepEqual(summary, [10227, 10227, 7298, 7298, 0, 10227, 10227, 0, 16, 4, 'library']);
+    ok('10,227 unique built-in records, all Atlas entries retain examples, senses and collocations');
     await find(p, 'hello');
     assert.equal(await word(p), 'hello');
     assert.equal(await p.locator('#vNext').isEnabled(), true);
@@ -219,7 +219,7 @@ async function main() {
     assert.equal(await val(p, 'vMode'), 'new');
     ok('out-of-range lookup returns to original course and topic');
     await p.click('#tabMe');
-    assert.match(await info(p, 'mCounts'), /7,345/);
+    assert.match(await info(p, 'mCounts'), /10,227/);
     await p.click('#studyAtlas');
     assert.equal(await val(p, 'vMode'), 'atlas');
     assert.equal(await info(p, 'vCount'), '7,298 个词');
@@ -304,7 +304,7 @@ async function main() {
     assert.ok(await p.isVisible('#vEmpty'));
     assert.match(await info(p, 'emptyMessage'), /已完成/);
     await p.click('#emptyReturn');
-    assert.equal(await val(p, 'vMode'), 'core');
+    assert.equal(await val(p, 'vMode'), 'all');
     await p.click('#tabReview');
     await p.click('#rFavorites');
     await find(p, 'library');
@@ -339,11 +339,11 @@ async function main() {
       null,
       { polling: 25 },
     );
-    assert.match(await info(p, 'mCounts'), /7,346/);
+    assert.match(await info(p, 'mCounts'), /10,228/);
     await p.reload();
     await ready(p);
     await p.waitForFunction(
-      () => document.querySelector('#mCounts').textContent.includes('7,346'),
+      () => document.querySelector('#mCounts').textContent.includes('10,228'),
       null,
       { polling: 30 },
     );
@@ -358,7 +358,7 @@ async function main() {
     await p.click('#customLexicon summary');
     await p.click('#atlasReset');
     await p.waitForFunction(
-      () => document.querySelector('#mCounts').textContent.includes('7,345'),
+      () => document.querySelector('#mCounts').textContent.includes('10,227'),
       null,
       { polling: 25 },
     );
@@ -465,15 +465,61 @@ async function main() {
       assert.equal(await p.locator('#vLens .sound').count(),expected.length);
       assert.deepEqual(await p.evaluate(()=>window.calls),[[term,'Samantha',1,'en-US']]);
       if (term === 'quickly') assert.match(await info(p,'vStage'),/自动推算/);
-      if (term === 'read') assert.match(await info(p,'vAlt'),/过去分词/);
+      if (term === 'read') assert.match(await info(p,'readings'),/过去分词/);
       if (term === 'banana') {
         assert.deepEqual(await p.locator('#vLens .sound').allTextContents(),['/bə/','/ˈnæ/','/nə/']);
         assert.equal(await p.locator('.stress .letters').innerText(),'na');
       }
     }
+    await find(p,'night');
+    assert.equal(await p.locator('#vMode option:not([hidden])').count(),5);
+    assert.equal(await val(p,'slowRate'),'0.25');
+    assert.equal(await val(p,'rate'),'1');
+    await p.click('#vWordSlow');
+    assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['night','Samantha',0.25,'en-US']);
+    assert.equal(await p.locator('#vLens .letters').count(),1);
+    await p.click('#vLens');
+    assert.deepEqual(await p.locator('#vLens mark').allTextContents(),['igh','aɪ']);
+    assert.ok(await p.isVisible('#vColl .vcollrow'));
+    await p.click('#soundLinks button:first-child');
+    assert.equal(await word(p),'light');
+    await find(p,'carry');
+    await p.click('#vLens');
+    assert.equal((await p.locator('#vLens .letters mark').allTextContents()).join(''),'arry');
+    assert.equal((await p.locator('#vLens .sound mark').allTextContents()).join(''),'æri');
+    await p.click('#vLens');
+    assert.equal(await p.locator('#vLens .letters').count(),1);
+    await find(p,'minute');
+    await p.click('#vLens');
+    await p.click('#readings div:last-child button');
+    assert.equal(await p.evaluate(()=>calls.at(-1)[0]),'A minute detail.');
+    await find(p,'libarry');
+    assert.match(await info(p,'vCount'),/library/);
+    ok('five ranges, direct collocations, sound links, two-state split, context cues and correction');
+
+    await p.click('#tabTense');
+    for (let i=0;i<16;i++) {
+      await p.locator('#matrix button').nth(i).click();
+      assert.equal(await p.locator('#timeline [aria-current]').innerText(),
+        ['现在','过去','将来','相对将来'][Math.floor(i/4)]);
+      for (let m=0;m<3;m++) {
+        const form=p.locator('#formsInContext button').nth(m);
+        await form.click();
+        assert.equal(await form.getAttribute('aria-pressed'),'true');
+        assert.equal(await p.evaluate(()=>calls.at(-1)[0]),await info(p,'sentence'));
+        assert.ok((await form.innerText()).includes(await info(p,'sentence')));
+        assert.equal(await p.locator('#matrix button').nth(i).getAttribute('aria-pressed'),'true');
+      }
+    }
+    await p.click('#tabVocab');
+    await p.click('#vExSlow');
+    assert.equal(await p.evaluate(()=>calls.at(-1)[2]),0.25);
+    await p.click('#vExPlay');
+    assert.equal(await p.evaluate(()=>calls.at(-1)[2]),1);
+    ok('16 matrix selections × 3 sentence forms, linked timeline and independent playback');
     await find(p,'helpful');
     await p.evaluate(()=>window.calls=[]);
-    for (const [press,pattern] of [['Enter',/Syllables/],['Space',/Morphology/],['Enter',/完整单词/]]) {
+    for (const [press,pattern] of [['Enter',/Syllables/],['Space',/完整单词/],['Enter',/Syllables/]]) {
       await p.press('#vLens',press);
       assert.match(await info(p,'vStage'),pattern);
       assert.equal(await p.evaluate(()=>document.activeElement.id),'vLens');
@@ -481,7 +527,7 @@ async function main() {
     assert.equal(await p.evaluate(()=>window.calls.length),3);
     assert.equal(await p.locator('#vDots button').count(),0);
     ok('lens cycle, no spurious states, IPA, stress, keyboard and one complete utterance per action');
-    for (const [q,target] of [['公共图书馆','library'],['public library','library'],['went','go'],
+    for (const [q,target] of [['公共图书馆','public library'],['public library','public library'],['went','go'],
       ['post    office','post office'],['took off','take off']]) {
       await find(p,q);
       assert.equal((await word(p)).toLowerCase(),target,q);
@@ -606,7 +652,7 @@ async function main() {
     await p.reload();
     await ready(p);
     for (const [q,expected] of [['i','I'],['a','a'],['he','he'],['SHE','she'],['我','I'],
-      ['you’re',"you're"],['you are',"you're"],['am','be'],['is','be'],['are','be']]) {
+      ['you’re',"you're"],['you are',"you're"],['am','be'],['is','is'],['are','are']]) {
       await find(p,q);
       assert.equal(await word(p),expected,q);
       assert.ok(await p.isHidden('#vResults'));
@@ -623,7 +669,7 @@ async function main() {
         assert.equal(await p.locator('[data-result="0"] .resultKind').textContent(),'词头');
         assert.equal(await p.locator('[data-result="1"] .resultKind').textContent(),'前缀');
       }
-      if (q==='are') assert.match(await info(p,'vCount'),/词形.*are → be/);
+      if (q==='are') assert.match(await info(p,'vCount'),/精确匹配.*are/);
     }
     await find(p,'she has');
     assert.equal(await word(p),"she's");

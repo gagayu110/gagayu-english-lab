@@ -190,7 +190,7 @@ main, main.isTense{max-width:1000px}
 </aside>
 <section hidden id="tenseLab" role="tabpanel" aria-labelledby="tabTense">
 <header class="tenseHeading"><div><h2>时态实验室</h2><button id="showTable" class="quiet">查看 16 种时态 ↓</button></div><button id="random" title="随机选择动词、场景、时态和句型">↻ 随机组合</button></header>
-<section aria-label="造句设置" class="glass controls"><div class="layout"><div><label for="verb">动词 Verb</label><select id="verb"></select></div><div><label for="scenario">生活场景 Context</label><select id="scenario"></select></div><div><label for="subject">主语 Subject</label><select id="subject"><option>I</option><option>You</option><option>He</option><option>She</option><option>We</option><option>They</option></select></div><div><label for="time">时间 Time</label><select id="time"><option>现在</option><option>过去</option><option>将来</option><option>过去将来</option></select></div><div><label for="aspect">状态 Aspect</label><select id="aspect"><option>一般</option><option>进行</option><option>完成</option><option>完成进行</option></select></div><div><label for="mode">句型 Form</label><select id="mode"><option>肯定句</option><option>否定句</option><option>疑问句</option></select></div></div></section><div class="forms" id="forms"></div><section class="glass panel"><div class="tense" id="name" aria-live="polite"></div><div class="sentence" id="sentence"></div><div class="ipa" id="ipa"></div><p id="cn"></p><div class="formula" id="formula"></div><div class="focus-note muted">独立跟读窗口 · 当前例句</div><div aria-label="朗读控制" class="audio-grid"><button class="primary" id="play">▶ 朗读 1.0×</button><button class="play-slow" id="slow">▶ 慢速 0.75×</button><button aria-label="停止朗读" disabled="" id="stopAll" title="停止朗读">■ 停止</button></div><div aria-live="polite" class="audio-status" id="normalStatus" role="status"></div><div aria-live="polite" class="audio-status" id="slowStatus" role="status"></div><details><summary>语音设置</summary><div class="audio-settings" id="normalSettings"><label for="rate">正常语速</label><select id="rate"><option value="0.5">0.5×</option><option value="0.65">0.65×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option selected="" value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option></select><button class="popout" id="normalPop">↗ 独立窗口</button></div><div class="audio-settings" id="slowSettings"><label for="slowRate">慢速语速</label><select id="slowRate"><option value="0.5">0.5×</option><option value="0.65">0.65×</option><option selected="" value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option></select><button class="popout" id="slowPop">↗ 独立窗口</button></div><div class="voice-row"><label for="voice">Voice</label><select id="voice"><option value="">自动选择</option></select><button id="voiceTest">试听</button></div>可用声音取决于浏览器与系统。若无女性音色，请在 Mac 系统设置中下载 Ava、Samantha 等英语语音。</details></section><section class="glass tablebox" id="tableBox" tabindex="-1"><div class="sectionhead"><h2>16 种时态总表</h2><small>点击单元格，切换时态并朗读肯定句</small></div><div class="tablewrap"><table id="matrix" aria-label="16 种时态总表"></table></div></section><footer>40 个高频动词 · 93 个生活搭配 · 美式宽式 IPA · 系统语音合成（非真人录音）<br/>过去将来使用过去视角语境；连读与弱读可能与标音不同。</footer></section><section hidden="" id="vocabLab" role="tabpanel" aria-labelledby="tabVocab">
+<section aria-label="造句设置" class="glass controls"><div class="layout"><div><label for="verb">动词 Verb</label><select id="verb"></select></div><div><label for="scenario">生活场景 Context</label><select id="scenario"></select></div><div><label for="subject">主语 Subject</label><select id="subject"><option>I</option><option>You</option><option>He</option><option>She</option><option>We</option><option>They</option></select></div><div><label for="time">时间 Time</label><select id="time"><option>现在</option><option>过去</option><option>将来</option><option>过去将来</option></select></div><div><label for="aspect">状态 Aspect</label><select id="aspect"><option>一般</option><option>进行</option><option>完成</option><option>完成进行</option></select></div><div><label for="mode">句型 Form</label><select id="mode"><option>肯定句</option><option>否定句</option><option>疑问句</option></select></div></div></section><div class="forms" id="forms"></div><section class="glass panel"><div class="tense" id="name" aria-live="polite"></div><div class="sentence" id="sentence"></div><div class="ipa" id="ipa"></div><p id="cn"></p><div class="formula" id="formula"></div><div id="timeTrack"><div id="timeline"></div><div id="timeHint"></div></div><div id="formsInContext"></div><div class="focus-note muted">独立跟读窗口 · 当前例句</div><div aria-label="朗读控制" class="audio-grid"><button class="primary" id="play">▶ 朗读 1.0×</button><button class="play-slow" id="slow">▶ 慢速 0.25×</button><button aria-label="停止朗读" disabled="" id="stopAll" title="停止朗读">■ 停止</button></div><div aria-live="polite" class="audio-status" id="normalStatus" role="status"></div><div aria-live="polite" class="audio-status" id="slowStatus" role="status"></div><details><summary>语音设置</summary><div class="audio-settings" id="normalSettings"><label for="rate">正常语速</label><select id="rate"><option value="0.5">0.5×</option><option value="0.65">0.65×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option selected="" value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option></select><button class="popout" id="normalPop">↗ 独立窗口</button></div><div class="audio-settings" id="slowSettings"><label for="slowRate">慢速语速</label><select id="slowRate"><option selected="" value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.65">0.65×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option></select><button class="popout" id="slowPop">↗ 独立窗口</button></div><div class="voice-row"><label for="voice">Voice</label><select id="voice"><option value="">自动选择</option></select><button id="voiceTest">试听</button></div>实际语速与可用声音取决于浏览器和系统。若无女性音色，请在 Mac 系统设置中下载 Ava、Samantha 等英语语音。</details></section><section class="glass tablebox" id="tableBox" tabindex="-1"><div class="sectionhead"><h2>16 种时态总表</h2><small>点击切换时态并朗读肯定句</small></div><div class="tablewrap"><table id="matrix" aria-label="16 种时态总表"></table></div></section><footer>40 个高频动词 · 93 个生活搭配 · 美式宽式 IPA · 系统语音合成（非真人录音）<br/>过去将来使用过去视角语境；连读与弱读可能与标音不同。</footer></section><section hidden="" id="vocabLab" role="tabpanel" aria-labelledby="tabVocab">
 <div class="glass vcontrols">
  <div class="searchrow">
   <div class="searchbox">
@@ -204,10 +204,10 @@ main, main.isTense{max-width:1000px}
  <details class="searchfilters" id="filters">
   <summary>学习范围 <span id="scopeName"></span></summary>
   <div class="vfilters">
-   <div><label for="vMode">词库 / 学习模式</label><select id="vMode">
-     <option value="core">完整学习词</option><option value="atlas">词光 · Word Atlas</option>
-     <option value="starter">词光 A1（785 词）</option><option value="all">全部词库</option>
-     <option value="favorites">收藏</option><option value="review">到期复习</option><option value="new">未学完整词</option>
+   <div><label for="vMode">学习范围</label><select id="vMode">
+     <option value="all">全部</option><option value="starter">入门 · A1</option>
+     <option value="new">未学</option><option value="favorites">收藏</option><option value="review">待复习</option>
+     <option value="atlas" hidden>词光 · Word Atlas</option>
     </select></div>
    <div><label for="vTopic">场景</label><select id="vTopic"><option value="">全部场景</option></select></div>
   </div>
@@ -232,8 +232,8 @@ main, main.isTense{max-width:1000px}
         <div class="vcenter muted" id="vAlt"></div>
         <div class="vcenter" id="vExpansion" hidden></div>
         <div class="vcenter vtranslation"><button id="vMeaning" title="点击显示或隐藏中文"></button></div>
-        <div class="muted vcenter" id="vHint"></div>
-        <div class="vdots" id="vDots" aria-hidden="true"></div>
+        <div class="wordAudio"><span class="muted" id="vHint"></span><button class="quiet" id="vWordSlow" title="慢速朗读单词">慢读 0.25×</button></div>
+        <div id="readings" hidden></div>
       </div>
       <div id="relation" hidden></div>
     </div>
@@ -243,7 +243,7 @@ main, main.isTense{max-width:1000px}
   </section>
   <section class="glass vcontext" id="vContext" aria-label="用法与发现">
     <div class="vexample" id="vExample">
-      <div class="exampleHead"><h2 id="exampleTitle">生活例句</h2><div class="vplay compact-audio"><button id="vExPlay" title="常速朗读例句">▶ 1.0×</button><button id="vExSlow" title="慢速朗读例句">▶ 0.75×</button></div></div>
+      <div class="exampleHead"><h2 id="exampleTitle">生活例句</h2><div class="vplay compact-audio"><button id="vExPlay" title="常速朗读例句">▶ 1.0×</button><button id="vExSlow" title="慢速朗读例句">▶ 0.25×</button></div></div>
       <div id="plainExample"><div class="vex" id="vEx"></div><div class="ipa" id="vEp"></div><div class="vexcn" id="vEc"></div></div>
       <div id="pairExamples" hidden>
         <button class="line" data-line="0"></button><button class="line" data-line="1"></button>
@@ -265,9 +265,12 @@ main, main.isTense{max-width:1000px}
     <div id="notePanel" hidden></div>
     <div class="definition" hidden id="vDef"></div>
     <details class="inline-details" hidden id="vCompare"><summary>易混词辨析</summary><div id="vCompareBody"></div></details>
-    <details class="inline-details" id="vCollDetails"><summary>常用搭配</summary><div id="vColl"></div></details>
-    <details hidden id="vFamilyWrap"><summary>关联单词</summary><div class="vfamily" id="vFamily"></div></details>
   </section>
+  <aside class="glass connections" id="connections" aria-label="发音规律与搭配">
+    <div id="soundPeers" hidden><h2>发现规律</h2><p id="soundRule"></p><div id="soundLinks"></div></div>
+    <div id="vCollDetails"><h2>常用搭配</h2><div id="vColl"></div></div>
+    <div hidden id="vFamilyWrap"><h2>关联单词</h2><div class="vfamily" id="vFamily"></div></div>
+  </aside>
   <section class="glass vreview" id="wordRating">
     <div class="sectionhead"><h2>记忆程度</h2><small id="vReviewInfo"></small></div>
     <div class="vrating"><button data-grade="again">不认识</button><button data-grade="hard">有点模糊</button><button data-grade="known">已掌握</button></div>
@@ -289,11 +292,11 @@ main, main.isTense{max-width:1000px}
     <p id="atlasLoad" class="muted" role="status"></p>
     <button class="quiet retry" id="atlasRetry" hidden>重新加载例句和搭配</button>
     <label class="onlineVoice"><input id="atlasAudio" type="checkbox"/> 使用词光在线美式发音</label>
-    <p class="muted">默认使用系统语音。开启后，播放有对应录音的单词时会向 0xlei.tech 请求音频，失败时自动改用系统语音。</p>
+    <p class="muted">默认使用系统语音，实际语速受设备限制。开启在线发音后，播放有对应录音的单词时会向 0xlei.tech 请求音频，失败时自动改用系统语音。</p>
     <details class="inline-details"><summary>词库来源与许可</summary>
       <p>自编教学内容 © 2026 <a href="https://github.com/gagayu110/gagayu-english-lab/blob/main/CONTENT_LICENSE.md" target="_blank" rel="noopener noreferrer">Gagayu · Gagayu English Lab</a> — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>。程序代码采用 MIT。</p>
       <p><a href="https://github.com/designfuchen/word-atlas/tree/2f241394246f03099dbc74b2a416ffb47ecfffea/data" target="_blank" rel="noopener noreferrer">Word Atlas contributors</a> — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · <a href="https://github.com/designfuchen/word-atlas/blob/2f241394246f03099dbc74b2a416ffb47ecfffea/CONTENT_LICENSE.md" target="_blank" rel="noopener noreferrer">内容授权</a></p>
-      <p>本版选取并重排字段、整理多种读音、翻译话题并生成分切。索引与例句分开加载。词光内容由 AI 生成，未经逐条人工审校。</p>
+      <p>本版重排字段、整理多种读音、翻译话题、生成分切，并将搭配与例句匹配成词卡。索引与例句分开加载。词光内容由 AI 生成，未经逐条人工审校。</p>
       <p>Gagayu Lexicon · 词光、自编补充与 <a href="https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690" target="_blank" rel="noopener noreferrer">CMUdict</a> 发音核对。自动推算供参考。</p>
       <pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit" lang="en"><!-- CMU LICENSE --></pre>
     </details>
@@ -303,7 +306,7 @@ main, main.isTense{max-width:1000px}
       <p class="muted" id="atlasStatus" role="status"></p>
     </details>
   </section>
-<details class="glass vsettings" open=""><summary>语音与学习设置</summary><div class="vfilters"><div><label for="vVoice">美式音色</label><select id="vVoice"></select></div><div><label for="vRate">点击单词朗读速度</label><select id="vRate"></select></div><div><label for="vSlowRate">例句慢速速度</label><select id="vSlowRate"></select></div></div><div class="vsettingrow"><label><input id="vHide" type="checkbox"/> 默认隐藏中文（主动回忆）</label><button id="vExport">导出记录与笔记</button><button id="vImportBtn">导入记录</button><input accept=".json,application/json" hidden="" id="vImport" type="file"/></div><div class="muted" id="vStorage" role="status"></div><div class="muted">语音为系统合成；优先选择可用美式女性声音。点击单词分切并朗读。可用音色与联网情况取决于系统和浏览器。</div></details><footer>词光数据由 AI 生成，欢迎指出具体语境中的错误。来源与许可见上方「词库来源与许可」。</footer></section>
+<details class="glass vsettings" open=""><summary>语音与学习设置</summary><div class="vfilters"><div><label for="vVoice">美式音色</label><select id="vVoice"></select></div><div><label for="vRate">常速朗读</label><select id="vRate"></select></div><div><label for="vSlowRate">慢速跟读</label><select id="vSlowRate"></select></div></div><div class="vsettingrow"><label><input id="vHide" type="checkbox"/> 默认隐藏中文（主动回忆）</label><button id="vExport">导出记录与笔记</button><button id="vImportBtn">导入记录</button><input accept=".json,application/json" hidden="" id="vImport" type="file"/></div><div class="muted" id="vStorage" role="status"></div><div class="muted">语音为系统合成；优先选择可用美式女性声音。点击单词分切并朗读。可用音色与联网情况取决于系统和浏览器。</div></details><footer>词光数据由 AI 生成，欢迎指出具体语境中的错误。来源与许可见上方「词库来源与许可」。</footer></section>
 </main>
 <!-- SCRIPTS -->
 </body></html>

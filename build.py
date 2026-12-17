@@ -103,6 +103,34 @@ def contractions():
     return list(cards.values())
 
 
+def add_lessons(words, details):
+    """Use the pinned pair and example indices, without copying upstream texts into a second file."""
+    index = {w['atlasId']: w for w in words if 'atlasId' in w}
+    for name, ipa, pos, topic, zh, en, ex, ec, phrase, translation in lens.table('supplement'):
+        words.append(dict(w=name, ipa=ipa, pos=pos, cn=zh, topic=topic, source='gagayu',
+                          alt=[], complete=True, ex=ex, ec=ec, coll=[[phrase,translation]],
+                          examples=[dict(en=ex,zh=ec)], definition=en,
+                          senses=[dict(pos=pos,zh=zh,en=en,source='gagayu')]))
+    local = [('Our public library is open on Sundays.', '这里的公共图书馆星期天也开放。'),
+             ('Can I use my library card here?', '我可以在这里用借书证吗？')]
+    for origin, pair, source, example, ipa in lens.table('phrases'):
+        parent = index[origin]
+        name, zh = details[parent['ai']][2][int(pair)]
+        examples = local if source == 'gagayu' else details[index[source]['ai']][1]
+        ex, ec = examples[int(example)]
+        words.append(dict(w=name, ipa=ipa, pos='搭配', cn=zh, topic=parent['topic'], alt=[],
+                          complete=True, source='atlas-pair', pairFrom=[origin,source],
+                          ex=ex, ec=ec, coll=[], examples=[dict(en=ex,zh=ec)],
+                          senses=[dict(pos='搭配',zh=zh,en='',source='atlas-pair')],
+                          related=name.split(), partsIPA=True))
+    by_name = {w['w']:w for w in words}
+    for name, kind, partner, tip in lens.table('insights'):
+        card = by_name[name]
+        card.update(lensType=kind, tip=tip)
+        if partner in by_name:
+            card.setdefault('related', []).append(partner)
+
+
 def compile_words():
     rows = verified_atlas()
     words, details = split_rows(rows)
@@ -112,6 +140,7 @@ def compile_words():
                           senses=[dict(pos=pos, zh=zh, en=en, source='gagayu')],
                           examples=[dict(en=ex, zh=ec)], definition=en, coll=[[phrase, translation]]))
     words.extend(contractions())
+    add_lessons(words, details)
     report, cmu_license = lens.compile_lens(words, details)
     missing = sorted(set(BASICS) - {w['w'] for w in words})
     if missing:
@@ -125,8 +154,10 @@ def compile_words():
                     status='pinned, pronunciation evidence', url=f'https://github.com/cmusphinx/cmudict/tree/{lens.CMU_REF}'),
         'local': dict(name='Local pack', license='private, not redistributed', status='unreviewed'),
     }
+    report['contextCards'] = sum(bool(w.get('variants')) and all(
+        v.get('parts') for v in w['variants']) for w in words)
     report.update(sources=sources, cmuNotice=cmu_license, hashes={'atlas':SHA256, 'cmu':lens.CMU_FILES},
-                  atlas=len(rows), a1=sum(w.get('starter',False) for w in words),
+                  atlas=len(rows), pairs=sum(w.get('partsIPA',False) for w in words), a1=sum(w.get('starter',False) for w in words),
                   senses=sum(len(r['senses']) for r in rows)+sum(len(w.get('senses', [])) for w in words),
                   collocations=sum(len(r['col']) for r in rows)+sum(len(w['coll']) for w in words),
                   basicForms=BASICS, expansions={w['w']:w['expansions'] for w in words if 'expansions' in w},
@@ -144,13 +175,13 @@ def summary(r):
     c, n = r['counts'], r['total']
     lines = [
         '# Gagayu Lexicon · v' + r['version'] + ' 词库质量报告', '',
-        f"内置词头 **{n:,}** 个，含词光 {r['atlas']:,} 个、自编补充 {n-r['atlas']} 个。"
+        f"内置词头 **{n:,}** 个，含词光 {r['atlas']:,} 个、搭配卡 {r['pairs']:,} 个、自编补充 {n-r['atlas']-r['pairs']} 个。"
         f"共有 {r['senses']:,} 个义项、{r['collocations']:,} 条搭配记录，按英文去重后有 {r['distinctCollocations']:,} 个搭配。",
         f"中文释义 {r['chinese']:,} 条（{100*r['chinese']/n:.2f}%），美式音标 {r['ipa']:,} 条（{100*r['ipa']/n:.2f}%）。"
         "按字段是否存在统计，未逐条人工审校。", '',
         f"目标基础形式 {len(r['basicForms'])} 个均有独立词卡，其中 {len(r['expansions'])} 个缩写对应 "
         f"{sum(map(len, r['expansions'].values()))} 种完整表达。仅统计本次核对清单。", '',
-        f"**可分切 {c['any']:,} 条（{r['coveragePct']['any']:.2f}%）**，保留整词 {len(r['wholeOnly']):,} 条。"
+        f"**可分切 {c['any']:,} 条（{r['coveragePct']['any']:.2f}%）**，另有 {r['contextCards']} 条可按语境对照，保留整词 {len(r['wholeOnly'])-r['contextCards']:,} 条。"
         f"词光原有词头覆盖 {c['atlasAny']:,} / {r['atlas']:,}，A1 覆盖 {c['a1Any']} / {r['a1']}。", '',
         '| 模式 | 可显示 | 专门标注 | 自动推算 | 占全部词头 |',
         '| --- | ---: | ---: | ---: | ---: |',
@@ -158,13 +189,13 @@ def summary(r):
     for k,name in [('sy','音节'),('mo','构词'),('ph','自然拼读'),('ch','语块')]:
         lines.append(f"| {name} | {c[k]:,} | {c[k+'Annotated']:,} | {c[k+'Estimated']:,} | {r['coveragePct'][k]:.2f}% |")
     lines += [
-        '', '同一词可有多种分切。拼写、音素顺序和重音经程序检查，专门标注含 AI 辅助创作，自动推算已在界面注明。', '',
+        '', '同一词可有多种候选，界面仅显示一种分切。多读音对照单独统计。拼写、音素顺序和重音经程序检查，专门标注含 AI 辅助创作，自动推算已在界面注明。', '',
         '## 读音与回退', '',
         f"按现有证据分为单音节 {c['monosyllable']:,}、多音节 {c['polysyllable']:,}、短语及连字符语块 {c['phrase']}、未定 {c['unresolved']:,}。",
         f"CMUdict 词头匹配 {c['cmuHeadwords']:,} 个，读音与重音比对通过 {c['cmuAligned']:,} 个。"
         f"有多个 CMUdict 候选的词头 {sum(x['candidates']>1 for x in r['alternativeReadings'].values()):,} 个，"
         f"单列语境及读音的词头 {c['labelledReadings']} 个。候选包含同一词义的读音变体。", '',
-        '| 仅显示整词的主要原因 | 条数 |', '| --- | ---: |',
+        '| 未作统一分切的主要原因（含语境对照） | 条数 |', '| --- | ---: |',
     ]
     labels = {'pronunciation-or-stress-mismatch':'读音或重音尚未一致',
               'no-unique-grapheme-alignment':'缺少唯一的字母与音素对齐',

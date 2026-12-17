@@ -37,6 +37,16 @@
         };
         links.append(b);
       }
+      for (const word of ['night','carry','minute']) {
+        const b = document.createElement('button');
+        b.textContent = word;
+        b.onclick = () => {
+          display(false);
+          jump(word);
+          el('vLens').focus({preventScroll:true});
+        };
+        links.append(b);
+      }
       el(id).append(list, links);
     }
     function display(visible, expanded = false) {

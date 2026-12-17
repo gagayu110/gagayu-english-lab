@@ -26,10 +26,10 @@ const lab = context.Gagayu;
 
 test('pinned Atlas subset and licensed additions with no legacy fields', () => {
   assert.equal(hash(atlas), 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5');
-  assert.equal(words.length, 7345);
+  assert.equal(words.length, 10227);
   const atlasWords = words.filter(w=>w.ai != null);
   assert.equal(atlasWords.length,7298);
-  assert.ok(words.filter(w=>w.ai==null).every(w=>w.source==='gagayu' && !w.rank));
+  assert.ok(words.filter(w=>w.ai==null).every(w=>['gagayu','atlas-pair'].includes(w.source) && !w.rank));
   assert.equal(words.filter((w) => w.starter).length, 785);
   assert.equal(new Set(words.map((w) => w.topic)).size, 19);
   assert.equal(atlasWords.length, rows.length);
@@ -104,7 +104,7 @@ test('Word Lens separates syllables, morphology, sounds and chunks without guess
   const index = lab.lexicon.create(words, lab.tenseData);
   for (const [term, kind, text, ipa] of [
     ['banana','sy','ba|na|na','bə|ˈnæ|nə'],
-    ['helpful','mo','help|ful','ˈhelp|fəl'],
+    ['helpful','sy','help|ful','ˈhelp|fəl'],
     ['ship','ph','sh|i|p','ʃ|ɪ|p'],
     ['post office','ch','post|office','ˈpoʊst|ˌɑːfɪs'],
   ]) {
@@ -116,7 +116,7 @@ test('Word Lens separates syllables, morphology, sounds and chunks without guess
   for (const term of ['read','wind','record','lead','present']) {
     const w = index.byWord.get(term);
     assert.ok(w.variants.length >= 2);
-    assert.deepEqual([...index.stages(w)], ['whole']);
+    assert.deepEqual([...index.stages(w)], ['whole','context']);
   }
 });
 
@@ -125,7 +125,7 @@ test('every displayed state reconstructs its spelling and original phone/stress 
   assert.equal(report.total,words.length);
   assert.equal(report.ipa,words.length);
   assert.equal(report.chinese,words.length);
-  assert.equal(report.senses,13733+50);
+  assert.equal(report.senses,16665);
   assert.equal(report.counts.phrase,report.counts.ch);
   assert.equal(report.counts.any + Object.keys(report.wholeOnly).length,words.length);
   assert.equal(Object.keys(report.provenance).length,words.length);
@@ -134,12 +134,14 @@ test('every displayed state reconstructs its spelling and original phone/stress 
   const counts = {sy:0, mo:0, ph:0, ch:0};
   for (const w of words) {
     const stages = lab.wordLens.stages(w);
-    assert.equal(stages.length,1+Object.keys(w.lens || {}).length,w.w);
-    for (const mode of stages.slice(1)) {
+    assert.ok(stages.length <= 2,w.w);
+    assert.equal(stages.length, w.lens || w.variants?.every(v=>v.parts) ? 2 : 1,w.w);
+    for (const mode of Object.keys(w.lens || {})) {
+      assert.ok(lab.wordLens.valid(w, mode, w.lens[mode]), w.w);
       counts[mode]++;
       const parts = w.lens[mode];
       assert.equal(parts.map(p=>p[0]).join(''),w.w);
-      assert.equal(parts.map(p=>p[1]).join('').replace(/[ ∅]/g,''),w.ipa.replace(/ /g,''),w.w);
+      assert.equal(parts.map(p=>p[1]).join('').replace(/[. ∅]/g,''),w.ipa.replace(/[. ]/g,''),w.w);
       assert.ok(report.provenance[w.w][w.estimated.includes(mode)?'estimated':'annotated'].includes(mode));
     }
     if (!w.lens) assert.ok(report.wholeOnly[w.w]);
@@ -231,7 +233,8 @@ test('30 basic forms, full expansions, pronoun pairs and one-letter searches', (
   assert.equal(lex.search('being')[0].w, 'being');
   assert.equal(lex.search('being')[1].w, 'be');
   for (const form of ['am','is','are','was','were','been']) {
-    assert.equal(lex.search(form)[0].w, 'be');
+    assert.equal(lex.search(form)[0].w, ['is','are'].includes(form) ? form : 'be');
+    assert.ok(lex.search(form).slice(0,2).some(w=>w.w==='be'));
   }
 });
 
@@ -293,4 +296,39 @@ test('the learner announcement follows the package in both builds', () => {
     assert.ok(html.includes('本次更新 · v' + release.version));
     assert.ok(!html.includes('BUILD_VERSION') && !html.includes('/* DISCOVERY */'));
   }
+});
+
+test('pattern examples match spelling and sound across segments and exclude false friends', () => {
+  const cues=lab.wordLens.buildIndex(words);
+  for (const [word,letters,sound,peer] of [
+    ['night','igh','aɪ','light'],['rain','ai','eɪ','train'],['carry','arry','æri','marry'],
+    ['book','oo','ʊ','look'],['moon','oo','uː','food'],
+  ]) {
+    const cue=cues.get(word);
+    assert.equal(cue.letters,letters);
+    assert.equal(cue.sound,sound);
+    assert.ok(cue.peers.some(x=>x.word.w===peer),word);
+  }
+  for (const [key,cue] of cues) for (const x of cue.peers) {
+    assert.notEqual(x.word.w.toLowerCase(),key);
+    assert.equal(x.word.w.toLowerCase().slice(x.start,x.start+x.length),cue.letters);
+    assert.equal(x.word.ipa.replace(/[ˈˌ. ]/g,'').slice(x.soundAt,x.soundAt+x.sound.length),cue.sound);
+  }
+  assert.ok(!cues.get('book').peers.some(p=>p.word.w==='food'));
+});
+
+test('contextual readings keep each cue and IPA together, phrase boundaries keep separate phones', () => {
+  const idx=lab.lexicon.create(words,lab.tenseData);
+  assert.equal(words.filter(w=>idx.stages(w)[1]==='context').length,30);
+  for (const w of words.filter(w=>idx.stages(w)[1]==='context')) {
+    for (const v of w.variants) {
+      assert.ok(v.cue && lab.wordLens.valid({w:w.w,ipa:v.ipa},'ph',v.parts));
+    }
+  }
+  assert.equal(idx.stages(idx.byWord.get('pirate ship'))[1],'ch');
+  assert.equal(idx.byWord.get('pencil').lens.sy[1][1],'sl');
+  assert.equal(idx.byWord.get('height').lens.ph[1][1],'aɪ');
+  assert.equal(idx.lookup('libarry').labels.get(words[0]),'拼写建议');
+  assert.equal(idx.search('public library')[0].w,'public library');
+  assert.equal(words.filter(w=>w.partsIPA).length,2820);
 });

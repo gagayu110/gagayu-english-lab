@@ -14,7 +14,7 @@ CMU_FILES = {
 }
 KINDS = ('sy', 'mo', 'ph', 'ch')
 STRESS = 'ˈˌ'
-VOWELS = 'ɑæeəɚɝɜɪiʊuʌɔao'
+VOWELS = 'ɑæeɛəɚɝɜɪiʊuʌɔao'
 TOKEN = re.compile(r'tʃ|dʒ|aɪ|aʊ|eɪ|oʊ|ɔɪ|.ː?')
 # ARPAbet comparison only. Keep the spelling, duration and stress of the source IPA.
 PHONES = dict(zip(
@@ -70,7 +70,7 @@ def cmu_index(needed):
 
 
 def units(ipa):
-    return TOKEN.findall(ipa.replace(' ', '').replace('.', '').replace('∅', ''))
+    return [p for word in ipa.split() for p in TOKEN.findall(word.replace('.', '').replace('∅', ''))]
 
 
 def vowel(phone):
@@ -192,14 +192,14 @@ def validate(word, ipa, kind, parts):
     if kind == 'mo':
         return all(len(p) == 3 and p[2] for p in parts)
     if kind == 'sy':
-        return all((sum(map(vowel, units(p[1]))) == 1 or p[1] in ('fl','bl','tl','kl','pl'))
+        return all((sum(map(vowel, units(p[1]))) == 1 or p[1] in ('fl','bl','tl','kl','pl','sl','vl','dl'))
                    and not any(t in p[1][1:] for t in STRESS) for p in parts)
     return True
 
 
-def annotations():
+def annotations(source='lens'):
     book = defaultdict(dict)
-    for kind, spelling, ipa, *labels in table('lens'):
+    for kind, spelling, ipa, *labels in table(source):
         fields = [s.split('|') for s in (spelling, ipa, *labels)]
         parts = [list(p) for p in zip(*fields, strict=True)]
         name = ''.join(fields[0])
@@ -236,6 +236,10 @@ def compile_lens(words, details):
         raise ValueError('Conflicting headword in source data')
     cmu, notice = cmu_index(entries)
     manual = annotations()
+    guides = annotations('guides')
+    for name in guides:
+        if key(name) not in entries or name in manual:
+            raise ValueError('Unexpected guide: ' + name)
     readings = {k: row for k, *row in table('readings')}
     if not set(manual) <= {w['w'] for w in words} or not set(readings) <= entries.keys():
         raise ValueError('Orphan Word Lens record')
@@ -260,9 +264,13 @@ def compile_lens(words, details):
         tokens = units(ipa)
         matched = [j for j,c in enumerate(candidates) if matches(tokens, c)]
         count = sum(map(vowel, tokens))
-        phrase = ' ' in term or 'ch' in manual.get(name,{})
+        phrase = ' ' in term or 'ch' in manual.get(name,{}) or 'ch' in guides.get(name,{})
         specified = manual.get(name, {})
-        lens = dict(specified)
+        lens = dict(guides.get(name, {}), **specified)
+        if w.get('partsIPA'):
+            spelling, sounds = name.split(), ipa.split()
+            lens['ch'] = [[s + (' ' if i+1<len(spelling) else ''), p]
+                          for i,(s,p) in enumerate(zip(spelling,sounds,strict=True))]
         reason = None
         if candidates:
             counts['cmuHeadwords'] += 1
@@ -343,9 +351,16 @@ def compile_lens(words, details):
         counts[category] += 1
         if category == 'unresolved':
             skipped[name] = reason
-        sources[name] = dict(record=w.get('atlasId') or term, base='atlas' if 'ai' in w else 'gagayu',
+        sources[name] = dict(record=w.get('atlasId') or term, base='atlas' if 'ai' in w else w['source'],
                              syllables=category, annotated=list(specified),
                              estimated=w.get('estimated', []), cmuMatch=matched)
+    for name, ipa, cue, text, sound in table('contexts'):
+        variants = entries[key(name)]['variants']
+        reading = next(v for v in variants if v['ipa'] == ipa)
+        parts = [list(p) for p in zip(text.split('|'), sound.split('|'), strict=True)]
+        if not validate(name, ipa, 'ph', parts) or 'parts' in reading:
+            raise ValueError('Invalid contextual reading: ' + name)
+        reading.update(parts=parts, cue=cue)
     n = len(words)
     report = dict(total=n, chinese=sum(bool(re.search('[一-鿿]',w['cn'])) for w in words),
                   ipa=sum(bool(w['ipa']) for w in words), counts=dict(counts),

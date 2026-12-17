@@ -65,7 +65,7 @@
       return;
     }
     if (!txt) return;
-    rate = Number.isFinite(rate) ? Math.max(0.5, Math.min(1.25, rate)) : 1;
+    rate = Number.isFinite(rate) ? Math.max(0.25, Math.min(1.25, rate)) : 1;
     const synth = window.speechSynthesis,
       token = ++generation;
     clearSpeechTimers();
@@ -95,6 +95,7 @@
           setStatus(channel, '正在尝试系统默认语音 · ' + tag);
         } else {
           utterance = null;
+          synth.cancel();
           setActive(null);
           setStatus(channel, '朗读未启动或中断（' + reason + '）。请切换音色或重新打开。');
         }

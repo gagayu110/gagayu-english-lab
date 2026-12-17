@@ -46,7 +46,39 @@
     $('ipa').textContent = '/' + r.ipa + '/';
     $('cn').textContent = r.cn;
     $('formula').textContent = r.formula;
+    if (active && active !== r.sentence && Gagayu.speech.active) stopSpeech();
     active = r.sentence;
+    const track = $('timeline'), variants = $('formsInContext');
+    track.replaceChildren();
+    const labels = t === 3 ? ['过去的想法', '相对将来'] : ['过去','现在','将来'];
+    labels.forEach((label, i) => {
+      const point = document.createElement('span');
+      point.textContent = label;
+      if (i === [1,0,2,1][t]) point.setAttribute('aria-current','true');
+      track.append(point);
+    });
+    $('timeHint').textContent = [
+      ['现在的习惯或事实','过去发生的事','预计将发生的事','从过去看后来的事'][t],
+      '在这个时间点，动作正在进行',
+      '截至这个时间点，关注动作的结果',
+      '截至这个时间点，关注动作持续了多久',
+    ][a];
+    variants.replaceChildren();
+    ['肯定','否定','疑问'].forEach((label,i) => {
+      const line = document.createElement('button');
+      const tag = document.createElement('small');
+      tag.textContent = label;
+      const sentence = build(t,a,i).sentence;
+      line.append(tag, sentence);
+      line.setAttribute('aria-pressed',String(i===m));
+      line.onclick = () => {
+        $('mode').selectedIndex = i;
+        render();
+        variants.children[i].focus({preventScroll:true});
+        speak(sentence);
+      };
+      variants.append(line);
+    });
     const table = $('matrix');
     table.replaceChildren();
     const head = table.insertRow();

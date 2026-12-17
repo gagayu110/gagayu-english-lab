@@ -1,5 +1,12 @@
 # Changelog · 变更记录
 
+## 0.0.6 · Discover patterns · 2026-12-17
+
+- Tap once for one pronunciation-based split, then again for the whole word. Compare shared spellings and sounds across words and explore 30 contextual reading pairs.
+- A three-column desktop view puts examples, collocations and related words next to the card. The tense matrix, timeline and three sentence forms stay linked.
+- The 7,345 existing cards keep their keys. New lessons and indexed collocations bring the total to 10,227. Added spelling suggestions and five everyday study ranges. The original Atlas deck is still available via Me.
+- Independent playback defaults of 1.0× and 0.25× for practice. Device voices may clamp the requested speed. Progress, notes and optional local packs keep their existing stores.
+
 ## 0.0.5 · Learning in context · 2026-12-16
 
 - Show a short, dismissible notice on first entry after each update. 点击版本号或「我的 → 本次更新」可以再次查看并直接练习。

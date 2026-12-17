@@ -145,7 +145,10 @@
     return db[norm(w.w)] || {};
   }
   const stages = (w) => lex.stages(w);
+  const cues = Gagayu.wordLens.buildIndex(baseWords);
+  const { marked } = Gagayu.wordLens;
   const title = {
+    context: '按语境辨音',
     whole: '完整单词 · Word',
     sy: '音节分切 · Syllables',
     mo: '构词分切 · Morphology',
@@ -174,9 +177,7 @@
         case 'review':
           return !!rec(w).due && rec(w).due <= now;
         case 'new':
-          return w.complete && !rec(w).grade;
-        case 'core':
-          return !!w.complete;
+          return !rec(w).grade;
         case 'starter':
           return !!w.starter;
         case 'atlas':
@@ -353,7 +354,7 @@
     ) {
       // No other word in a narrow filter: allow the explicit navigation action
       // to continue into complete words. A finished review queue stays finished.
-      el('vMode').value = 'core';
+      el('vMode').value = 'all';
       el('vTopic').value = '';
       refreshTopics();
       syncDeck(false);
@@ -388,35 +389,50 @@
     lens.classList.toggle('split', k !== 'whole');
     const estimated = w.estimated?.includes(k);
     el('vStage').textContent = title[k] + (estimated ? ' · 自动推算' : '');
-    const pieces = k === 'whole' ? [[w.w, w.ipa]] : w.lens[k];
-    pieces.forEach((p, i) => {
-      const color = k === 'sy' || k === 'ch'
-        ? (p[1].includes('ˈ') ? 'stress' : p[1].includes('ˌ') ? 'c1' : 'weak')
-        : k === 'whole' ? '' : 'c' + (i % 4);
+    const cue = cues.get(norm(w.w));
+    const pieces = k === 'whole' || k === 'context' ? [[w.w, w.ipa]] : w.lens[k];
+    let start = 0, sound = 0;
+    pieces.forEach(([letters, ipa, meaning], i) => {
+      const color = k === 'whole' || k === 'context' ? '' : ipa.includes('ˈ') ? 'stress' : 'c' + (i%4);
       const n = make('span', undefined, 'lenspart ' + color);
-      n.append(make('span', p[0], 'letters'), make('span', '/' + p[1] + '/', 'sound'));
-      if (k === 'mo' && !hiddenMeaning) n.append(make('span', p[2], 'meaning'));
+      const text = make('span', undefined, 'letters'), audio = make('span', undefined, 'sound');
+      start = marked(text, letters, cue, false, start);
+      sound = marked(audio, '/' + ipa + '/', cue, true, sound);
+      if (k === 'whole' && ss.length === 1 && !w.variants && w.ipa && w.source !== 'local'
+          && w.w.length > 1 && !cue) {
+        // Highlight pronounced vowels only. Do not imply an uncertain letter boundary.
+        audio.replaceChildren();
+        for (const token of ('/' + ipa + '/').match(/aɪ|aʊ|eɪ|oʊ|ɔɪ|.ː?/gu))
+          audio.append(/^[ɑæeɛəɚɝɜɪiʊuʌɔao]/.test(token) ? make('mark',token) : token);
+      }
+      n.append(text, audio);
+      if (meaning && !hiddenMeaning) n.append(make('span', meaning, 'meaning'));
       lens.append(n);
     });
-    el('vWhole').textContent = k === 'whole' ? '' : '/' + w.ipa + '/';
+    el('vWhole').textContent = pieces.length === 1 ? '' : '/' + w.ipa + '/';
     const alternatives = (w.variants || []).map(x => '/' + x.ipa + '/' + (hiddenMeaning ? '' : ' ' + x.cn));
     const other = (w.alt || []).filter(ipa => !w.variants?.some(x => x.ipa === ipa));
     if (other.length) alternatives.push('其他读音 ' + other.map(x => '/' + x + '/').join(' · '));
     el('vAlt').textContent = k === 'whole' ? alternatives.join(' · ') : '';
-    const hints = {
-      sy: 'ˈ 主重音 · ˌ 次重音',
-      mo: '词素在整词中的读音',
-      ph: pieces.some(p => p[1] === '∅') ? '∅ 表示不单独发音' : '字母组合与音素',
-      ch: '语块在短语中的读音',
-    };
-    el('vHint').textContent = ss.length === 1
-      ? (w.variants?.length ? '读音随语境变化 · 系统朗读供参考' : '♪ 点击朗读整词')
-      : k === 'whole' ? '♪ 点击分切并朗读'
-      : hints[k] + (stage === ss.length - 1 ? ' · 点击回到整词' : ' · 点击继续');
-    const dots = el('vDots');
-    dots.replaceChildren();
-    if (ss.length > 1) ss.forEach((_, i) => dots.append(make('span', '', i === stage ? 'active' : '')));
-    lens.setAttribute('aria-label', title[k] + (estimated ? '，自动推算' : '') + '，点击朗读 ' + w.w + (ss.length > 1 ? '，切换至' + title[ss[(stage+1)%ss.length]] : ''));
+    const readings = el('readings');
+    readings.replaceChildren();
+    readings.hidden = k !== 'context';
+    if (!readings.hidden) for (const v of w.variants) {
+      const row = make('div');
+      row.append(make('strong',v.parts.map(p=>p[0]).join('·')+'   /'+v.parts.map(p=>p[1]).join('·')+'/'));
+      if (!hiddenMeaning) row.append(make('small',v.cn));
+      const sample = make('button',v.cue,'quiet');
+      sample.onclick = () => playV(v.cue, false);
+      row.append(sample);
+      readings.append(row);
+    }
+    const hint = k === 'context' ? '点例句听语境，系统读音供参考' :
+      pieces.some(p=>p[1]==='∅') ? '∅ 不单独发音' :
+      w.partsIPA ? '各词单读音标，连读可能不同' :
+      k === 'sy' ? 'ˈ 主重音 · ˌ 次重音' : '';
+    el('vHint').textContent = ss.length === 1 ? '点击朗读整词' : k === 'whole'
+      ? '点击分切并朗读' : [hint, '再点还原'].filter(Boolean).join(' · ');
+    lens.setAttribute('aria-label', w.w + '，点击朗读' + (ss.length === 1 ? '' : stage ? '并还原' : '并智能分切'));
     lens.title = '点击朗读 · ' + (Number(el('rate').value) === 1 ? '1.0' : el('rate').value) + '×';
   }
   function exampleIndex(w) {
@@ -462,7 +478,8 @@
     el('vProgress').textContent = '已掌握 ' + known + ' · 待复习 ' + due;
     const label = matchLabels.get(list[index]);
     let count = query ? '匹配 ' + countLabel(list.length) + ' 个词' : countLabel(deck.length) + ' 个词';
-    if (query && label && chosen) {
+    if (query && label === '拼写建议') count = '你是不是想查 ' + list[index].w + '？';
+    else if (query && label && chosen) {
       if (label === '词头' && list.length > 1) count = '精确匹配 · ' + list[index].w;
       else if (label !== '词头') count = label + ' · ' + query + ' → ' + list[index].w;
     }
@@ -507,6 +524,12 @@
       b.title = '朗读 ' + c[0];
       b.setAttribute('aria-label', b.title);
       b.onclick = () => playV(c[0], false);
+      const match = byWord.get(norm(c[0]));
+      if (match && match !== w) {
+        const link = make('button',c[0],'pairLink');
+        link.onclick = () => jump(match.w);
+        a.firstChild.replaceWith(link);
+      }
       row.append(a, b);
       el('vColl').append(row);
     });
@@ -518,11 +541,24 @@
       ? '本词已有简明释义，完整搭配及例句待补充。'
       : '本词已收录音标；中文释义、搭配及例句待补充。';
     showDetailStatus();
+    const cue = cues.get(norm(w.w));
+    el('soundPeers').hidden = !cue;
+    el('soundLinks').replaceChildren();
+    el('soundRule').textContent = cue?.message || '';
+    for (const peer of cue?.peers || []) {
+      const b = make('button'), spelling = make('span'), ipa = make('small');
+      marked(spelling, peer.word.w, peer);
+      marked(ipa, '/' + peer.word.ipa + '/', peer, true);
+      b.append(spelling, ipa);
+      b.onclick = () => jump(peer.word.w);
+      el('soundLinks').append(b);
+    }
     const fam = familyGroups.find((g) => g.includes(w.w.toLowerCase())) || [];
     const related = [...new Set([...fam, ...(w.related || [])])].filter(
       (x) => x.toLowerCase() !== w.w.toLowerCase() && byWord.has(x.toLowerCase()),
     );
     el('vFamilyWrap').hidden = !related.length;
+    el('connections').hidden = !cue && !related.length && !w.coll.length;
     el('vFamily').replaceChildren();
     related.forEach((x) => {
       const b = make('button', x);
@@ -565,7 +601,7 @@
     matchedPage = Math.floor(index / PAGE);
     renderResults();
   };
-  el('emptyReturn').onclick = () => (query && deck.length ? showDeck() : begin('core'));
+  el('emptyReturn').onclick = () => (query && deck.length ? showDeck() : begin('all'));
   const searchChanged = () => {
     clearTimeout(typingTimer);
     stopCard();
@@ -624,11 +660,10 @@
         'https://0xlei.tech/words/atlas/audio/us/' + encodeURIComponent(current.atlasId) + '.mp3',
       );
       onlineAudio = a;
-      a.playbackRate = rate;
       el('vStatus').textContent = '正在尝试词光录音…';
       let failed = false;
       const fallback = () => {
-        if (failed || token !== audioToken) return;
+        if (failed || token !== audioToken || onlineAudio !== a) return;
         failed = true;
         a.pause();
         onlineAudio = null;
@@ -636,15 +671,18 @@
       };
       a.onerror = fallback;
       a.onplaying = () => {
-        if (token === audioToken) el('vStatus').textContent = '词光美式录音 · ' + rate + '×';
+        if (onlineAudio === a && !failed && token === audioToken) el('vStatus').textContent = '词光美式录音 · ' + rate + '×';
       };
       a.onended = () => {
-        if (token === audioToken) {
+        if (!failed && token === audioToken) {
           onlineAudio = null;
           el('vStatus').textContent = '';
         }
       };
-      a.play().catch(fallback);
+      try {
+        a.playbackRate = rate;
+        a.play().catch(fallback);
+      } catch { fallback(); }
       setTimeout(() => {
         if (token === audioToken && a.readyState < 2) fallback();
       }, 3500);
@@ -662,6 +700,7 @@
       playV(example(), false);
     }
   };
+  el('vWordSlow').onclick = () => playV(current?.w, true, true);
   el('vExPlay').onclick = () => playV(example(), false);
   el('vExSlow').onclick = () => playV(example(), true);
   function mirror() {
@@ -679,6 +718,7 @@
       s = Number(el('slowRate').value),
       fmt = (x) => (x === 1 ? '1.0' : String(x));
     for (const id of ['vExPlay']) el(id).textContent = '▶ ' + fmt(n) + '×';
+    el('vWordSlow').textContent = '慢读 ' + fmt(s) + '×';
     for (const id of ['vExSlow']) el(id).textContent = '▶ ' + fmt(s) + '×';
     el('vLens').title = '点击朗读 · ' + fmt(n) + '×';
   }
@@ -696,11 +736,13 @@
   }
   new MutationObserver(mirror).observe(el('voice'), { childList: true });
   new MutationObserver(() => {
+    if (onlineAudio || !Gagayu.speech.active && !el('vStatus').textContent) return;
     el('vStatus').textContent = [el('normalStatus').textContent, el('slowStatus').textContent]
       .filter(Boolean)
       .join(' · ');
   }).observe(el('normalStatus'), { childList: true, subtree: true, characterData: true });
   new MutationObserver(() => {
+    if (onlineAudio || !Gagayu.speech.active && !el('vStatus').textContent) return;
     el('vStatus').textContent = [el('normalStatus').textContent, el('slowStatus').textContent]
       .filter(Boolean)
       .join(' · ');
@@ -810,10 +852,12 @@
     def.replaceChildren();
     def.hidden = !(
       w.definition || w.senses?.length ||
-      w.atlasSource ||
+      w.atlasSource || w.partsIPA ||
       w.atlasId || w.source === 'local' ||
       w.glossSource?.startsWith('Word Atlas')
     );
+    const gloss = w.senses?.find(s=>s.en)?.en || w.definition;
+    if (gloss && !practice.example()) def.append(make('p',gloss,'gloss'));
     if (w.definition || w.senses?.length) {
       const d = make('details');
       d.append(make('summary', '英文释义与其他词义'));
@@ -849,7 +893,7 @@
       }
       def.append(d);
     }
-    if (w.ai != null)
+    if (w.ai != null || w.partsIPA)
       def.append(make('small', '词光 · Word Atlas contributors — CC BY 4.0'));
     else if (w.source === 'gagayu') def.append(make('small', 'Gagayu English Lab · CC BY 4.0'));
     else if (w.source === 'local') def.append(make('small', '本机导入 · 待审校'));
@@ -874,8 +918,6 @@
     const compare = el('vCompare');
     compare.hidden = !group;
     compare.open = false;
-    el('vCollDetails').open = false;
-    el('vFamilyWrap').open = false;
     const body = el('vCompareBody');
     body.replaceChildren();
     if (group) {
@@ -902,11 +944,8 @@
   function renderCounts() {
     el('mCounts').textContent =
       W.length.toLocaleString() +
-      ' 个词条 · ' +
-      W.filter((w) => w.cn).length.toLocaleString() +
-      ' 个词含中文释义 · ' +
-      W.filter((w) => w.complete).length.toLocaleString() +
-      ' 个完整学习词条';
+      ' 张词卡 · 收藏 ' + W.filter(w=>rec(w).star).length +
+      ' · 已学 ' + W.filter(w=>rec(w).grade).length;
     el('atlasReset').disabled = !pack;
   }
   function renderReview() {
@@ -977,7 +1016,7 @@
       !rows.every((row) => Array.isArray(row) && row.length === 8)
     )
       throw Error('词库数据不完整');
-    const opened = ['vCollDetails', 'vCompare', 'vFamilyWrap'].filter((id) => el(id).open);
+    const compareOpen = el('vCompare').open;
     const oldWord = current?.w;
     for (const w of baseWords) {
       if (w.ai == null) continue;
@@ -1009,7 +1048,7 @@
     Gagayu.atlasReady = true;
     detailState = 'ready';
     applyPack(pack);
-    if (current?.w === oldWord) for (const id of opened) el(id).open = true;
+    if (current?.w === oldWord && compareOpen) el('vCompare').open = true;
     showDetailStatus();
   };
   function applyPack(p) {

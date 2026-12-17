@@ -20,6 +20,16 @@
     我们的: ['our', 'ours'], 他们的: ['their', 'theirs'], 她们的: ['their', 'theirs'],
     它们的: ['their', 'theirs'],
   }));
+  // One insertion, deletion, replacement or adjacent transposition.
+  function near(a,b) {
+    if (Math.abs(a.length-b.length)>1) return false;
+    let i=0;
+    while (i<a.length && a[i]===b[i]) i++;
+    if (a.length!==b.length) return a.length>b.length
+      ? a.slice(i+1)===b.slice(i) : b.slice(i+1)===a.slice(i);
+    return a.slice(i+1)===b.slice(i+1) ||
+      (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+  }
   function create(words, verbs) {
     const byWord = new Map(words.map((w) => [normalize(w.w), w]));
     const forms = new Map();
@@ -88,6 +98,13 @@
           labels.set(e.w, names[rank]);
           buckets[rank].push(e.w);
         }
+      }
+      if (/^[a-z]{4,32}$/.test(q) && !buckets.slice(0,8).some(b=>b.length)) {
+        const guesses = indexed.filter(e=>/^[a-z]+$/.test(e.key) && near(q,e.key))
+          .sort((a,b)=>Number(!!b.w.starter)-Number(!!a.w.starter)).slice(0,4).map(e=>e.w);
+        for (const w of guesses) labels.set(w,'拼写建议');
+        if (guesses.length)
+          return { items: [...new Set([...guesses,...buckets.flat()])], labels };
       }
       return { items: buckets.flat(), labels };
     }
